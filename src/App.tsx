@@ -8,6 +8,7 @@ import {
   Sticker,
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
+import { Preferences } from '@capacitor/preferences';
 import { AuthGate } from './components/AuthGate';
 import { CharacterStage } from './components/CharacterStage';
 import { CorkboardView } from './components/CorkboardView';
@@ -91,6 +92,12 @@ export function App() {
     () => localStorage.getItem('dic2nary_profile_done_v1') === '1'
   );
   const [showIntro, setShowIntro] = useState(false);
+
+  // Sincronizar spaceId con Capacitor Preferences para el Widget nativo de Android
+  useEffect(() => {
+    if (!spaceId) return;
+    void Preferences.set({ key: 'dic2nary_space_id', value: spaceId }).catch(() => {});
+  }, [spaceId]);
 
   // Si llegó con ?join=CODE, consultamos el nombre del diccionario para el banner de invitación
   useEffect(() => {
