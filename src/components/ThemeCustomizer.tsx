@@ -1,7 +1,20 @@
-import React, { useState } from 'react';
-import { Download, Palette, RotateCcw, Sparkles, Type, User, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Camera,
+  Download,
+  Fingerprint,
+  LogOut,
+  Palette,
+  RotateCcw,
+  Sparkles,
+  Type,
+  User,
+  X,
+} from 'lucide-react';
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
+import { uploadMediaFile } from '../lib/supabase';
 import type { PaletteId, ThemeConfig, UserId, UserProfile } from '../types';
+import { UserAvatar } from './UserAvatar';
 
 interface ThemeCustomizerProps {
   open: boolean;
@@ -12,6 +25,11 @@ interface ThemeCustomizerProps {
   onUpdateProfile: (userId: UserId, patch: Partial<UserProfile>) => void;
   onExportJson: () => void;
   onResetDemo: () => void;
+  authEmail?: string | null;
+  biometricSupported: boolean;
+  biometricEnabled: boolean;
+  onToggleBiometric: () => Promise<void>;
+  onSignOut: () => Promise<void>;
 }
 
 type CustomizerTab = 'style' | 'profiles' | 'data';
@@ -25,10 +43,46 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   onUpdateProfile,
   onExportJson,
   onResetDemo,
+  authEmail,
+  biometricSupported,
+  biometricEnabled,
+  onToggleBiometric,
+  onSignOut,
 }) => {
   const [section, setSection] = useState<CustomizerTab>('style');
+  const [titleDraft, setTitleDraft] = useState(theme.notebookTitle);
+  const [subtitleDraft, setSubtitleDraft] = useState(theme.notebookSubtitle);
+  const [nameA, setNameA] = useState(users.user_a.name);
+  const [nameB, setNameB] = useState(users.user_b.name);
+  const [uploadingFor, setUploadingFor] = useState<UserId | null>(null);
+  const [bioBusy, setBioBusy] = useState(false);
+
+  // Sincronizar borradores solo al abrir el sheet para evitar saltos mientras se escribe
+  useEffect(() => {
+    if (open) {
+      setTitleDraft(theme.notebookTitle);
+      setSubtitleDraft(theme.notebookSubtitle);
+      setNameA(users.user_a.name);
+      setNameB(users.user_b.name);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
+
+  const handlePhotoUpload = async (uid: UserId, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingFor(uid);
+    try {
+      const ext = file.name.split('.').pop() || 'png';
+      const url = await uploadMediaFile(file, 'words', ext);
+      onUpdateProfile(uid, { photoUrl: url });
+    } finally {
+      setUploadingFor(null);
+      e.target.value = '';
+    }
+  };
 
   return (
     <div
@@ -57,13 +111,13 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
           </button>
         </div>
 
-        {/* Pestañas limpias para no saturar */}
+        {/* Pestañas */}
         <div className="subtle-surface mb-5 grid grid-cols-3 rounded-full p-1">
           {(
             [
               { id: 'style', label: 'Estilo' },
               { id: 'profiles', label: 'Nosotros' },
-              { id: 'data', label: 'Datos' },
+              { id: 'data', label: 'Cuenta' },
             ] as { id: CustomizerTab; label: string }[]
           ).map((t) => (
             <button
@@ -80,7 +134,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto pr-0.5 space-y-6">
-          {/* TAB 1: ESTILO (Paleta, Papel, Fuente) */}
+          {/* TAB 1: ESTILO */}
           {section === 'style' && (
             <>
               <section className="space-y-2.5">
@@ -169,7 +223,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
             </>
           )}
 
-          {/* TAB 2: NOSOTROS (Portada + Los 2 miembros) */}
+          {/* TAB 2: NOSOTROS (fotos de perfil + portada con estado local sin lag) */}
           {section === 'profiles' && (
             <>
               <section className="space-y-2.5">
@@ -178,43 +232,75 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                 </h3>
                 <input
                   type="text"
-                  value={theme.notebookTitle}
-                  onChange={(e) => onUpdateTheme({ notebookTitle: e.target.value })}
+                  value={titleDraft}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  onBlur={() =>
+                    titleDraft.trim() && onUpdateTheme({ notebookTitle: titleDraft.trim() })
+                  }
                   placeholder="Nombre del diccionario"
                   className="w-full rounded-2xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-amber-500"
                 />
                 <input
                   type="text"
-                  value={theme.notebookSubtitle}
-                  onChange={(e) => onUpdateTheme({ notebookSubtitle: e.target.value })}
+                  value={subtitleDraft}
+                  onChange={(e) => setSubtitleDraft(e.target.value)}
+                  onBlur={() => onUpdateTheme({ notebookSubtitle: subtitleDraft })}
                   placeholder="Subtítulo o frase de ustedes"
                   className="w-full rounded-2xl border border-black/15 bg-transparent px-3.5 py-2.5 text-xs outline-none focus:border-amber-500"
                 />
               </section>
 
-              <section className="space-y-2.5">
+              <section className="space-y-3">
                 <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
-                  <User className="h-3.5 w-3.5" /> Los 2 miembros
+                  <User className="h-3.5 w-3.5" /> Fotos y nombres
                 </h3>
                 {(['user_a', 'user_b'] as UserId[]).map((uid, idx) => {
                   const u = users[uid];
+                  const val = uid === 'user_a' ? nameA : nameB;
+                  const setVal = uid === 'user_a' ? setNameA : setNameB;
                   return (
-                    <div key={uid} className="subtle-surface flex items-center gap-2.5 rounded-2xl p-2.5">
-                      <input
-                        type="text"
-                        value={u.avatar}
-                        onChange={(e) => onUpdateProfile(uid, { avatar: e.target.value || '🙂' })}
-                        maxLength={4}
-                        className="card-surface h-11 w-12 rounded-xl text-center text-xl outline-none"
-                        title={`Avatar ${idx + 1}`}
-                      />
-                      <input
-                        type="text"
-                        value={u.name}
-                        onChange={(e) => onUpdateProfile(uid, { name: e.target.value })}
-                        className="card-surface h-11 flex-1 rounded-xl px-3 text-sm font-semibold outline-none"
-                        placeholder={`Persona ${idx + 1}`}
-                      />
+                    <div key={uid} className="subtle-surface flex items-center gap-3 rounded-2xl p-3">
+                      <label className="relative cursor-pointer" title="Subir foto de perfil">
+                        <UserAvatar user={u} size="lg" />
+                        <span className="accent-btn absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow">
+                          <Camera className="h-3 w-3" />
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => void handlePhotoUpload(uid, e)}
+                          className="hidden"
+                        />
+                      </label>
+
+                      <div className="flex-1 space-y-1.5">
+                        <input
+                          type="text"
+                          value={val}
+                          onChange={(e) => setVal(e.target.value)}
+                          onBlur={() => val.trim() && onUpdateProfile(uid, { name: val.trim() })}
+                          className="card-surface h-10 w-full rounded-xl px-3 text-sm font-semibold outline-none"
+                          placeholder={`Persona ${idx + 1}`}
+                        />
+                        <div className="flex items-center justify-between text-[11px] opacity-65">
+                          <span>
+                            {uploadingFor === uid
+                              ? 'Subiendo foto...'
+                              : u.photoUrl
+                                ? 'Toca la foto para cambiar'
+                                : 'Toca el avatar para subir foto'}
+                          </span>
+                          {u.photoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => onUpdateProfile(uid, { photoUrl: undefined })}
+                              className="underline"
+                            >
+                              Usar emoji
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
@@ -222,13 +308,41 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
             </>
           )}
 
-          {/* TAB 3: DATOS (Respaldo y Reinicio) */}
+          {/* TAB 3: CUENTA, HUELLA Y RESPALDO */}
           {section === 'data' && (
             <section className="space-y-3">
-              <p className="text-xs leading-relaxed opacity-70">
-                Puedes descargar una copia completa de todas sus palabras, stickers y notas en formato
-                JSON en cualquier momento.
-              </p>
+              {authEmail && (
+                <div className="subtle-surface rounded-2xl p-3.5 text-xs">
+                  <span className="opacity-60">Sesión activa:</span>
+                  <div className="mt-0.5 font-semibold">{authEmail}</div>
+                </div>
+              )}
+
+              {biometricSupported && (
+                <button
+                  type="button"
+                  disabled={bioBusy}
+                  onClick={async () => {
+                    setBioBusy(true);
+                    try {
+                      await onToggleBiometric();
+                    } finally {
+                      setBioBusy(false);
+                    }
+                  }}
+                  className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-semibold transition ${
+                    biometricEnabled ? 'accent-soft-badge' : 'accent-btn'
+                  }`}
+                >
+                  <Fingerprint className="h-4 w-4" />
+                  {bioBusy
+                    ? 'Esperando huella / Face ID...'
+                    : biometricEnabled
+                      ? 'Desactivar acceso con huella'
+                      : 'Activar acceso con huella / Face ID'}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onExportJson}
@@ -237,6 +351,18 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                 <Download className="h-4 w-4" />
                 Descargar respaldo JSON
               </button>
+
+              {authEmail && (
+                <button
+                  type="button"
+                  onClick={() => void onSignOut()}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-black/15 py-3 text-xs font-semibold hover:bg-black/5"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Cerrar sesión
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onResetDemo}

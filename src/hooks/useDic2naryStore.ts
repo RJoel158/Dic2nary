@@ -21,6 +21,7 @@ import type {
 
 const STORAGE_KEY = 'dic2nary_state_v1';
 const ACTIVE_USER_KEY = 'dic2nary_active_user_v1';
+const CLIENT_ID = `cli-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 function loadLocalState(): AppState {
   try {
@@ -50,6 +51,7 @@ export function useDic2naryStore() {
 
   const ignoreNextRemoteSave = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
+  const lastLocalUpdateRef = useRef<number>(0);
 
   // Persist active user
   useEffect(() => {
@@ -73,8 +75,10 @@ export function useDic2naryStore() {
     setSyncStatus('syncing');
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
-      void saveRemoteState(state).then(() => setSyncStatus('synced'));
-    }, 450);
+      void saveRemoteState({ ...state, lastClientId: CLIENT_ID }).then(() =>
+        setSyncStatus('synced')
+      );
+    }, 650);
 
     return () => {
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
@@ -92,13 +96,18 @@ export function useDic2naryStore() {
         ignoreNextRemoteSave.current = true;
         setState(remote);
       } else {
-        void saveRemoteState(state);
+        void saveRemoteState({ ...state, lastClientId: CLIENT_ID });
       }
       setSyncStatus('synced');
     });
 
     const unsub = subscribeRemoteState((remote) => {
       if (!mounted) return;
+      // Ignorar ecos de nuestra propia pestaña para evitar borrar texto mientras se escribe
+      if (remote.lastClientId === CLIENT_ID) return;
+      const remoteTs = Date.parse(remote.updatedAt || '');
+      if (!Number.isNaN(remoteTs) && remoteTs < lastLocalUpdateRef.current) return;
+
       ignoreNextRemoteSave.current = true;
       setState(remote);
       setSyncStatus('synced');
@@ -112,11 +121,14 @@ export function useDic2naryStore() {
   }, []);
 
   const updateState = useCallback((updater: (prev: AppState) => AppState) => {
+    const now = Date.now();
+    lastLocalUpdateRef.current = now;
     setState((prev) => {
       const next = updater(prev);
       return {
         ...next,
-        updatedAt: new Date().toISOString(),
+        updatedAt: new Date(now).toISOString(),
+        lastClientId: CLIENT_ID,
       };
     });
   }, []);

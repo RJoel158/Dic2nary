@@ -12,6 +12,7 @@ export interface UserProfile {
   id: UserId;
   name: string;
   avatar: string;
+  photoUrl?: string;
   color: string;
   moodEmoji: string;
   moodText: string;
@@ -106,4 +107,5 @@ export interface AppState {
   doodleDataUrl?: string;
   weeklyPromptIndex: number;
   updatedAt: string;
+  lastClientId?: string;
 }

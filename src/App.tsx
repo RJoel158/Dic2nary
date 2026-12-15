@@ -7,15 +7,26 @@ import {
   Plus,
   Sticker,
 } from 'lucide-react';
+import type { Session } from '@supabase/supabase-js';
+import { AuthGate } from './components/AuthGate';
 import { CorkboardView } from './components/CorkboardView';
 import { DictionaryView } from './components/DictionaryView';
 import { QuizView } from './components/QuizView';
 import { StickerStudioView } from './components/StickerStudioView';
 import { ThemeCustomizer } from './components/ThemeCustomizer';
+import { UserAvatar } from './components/UserAvatar';
+import { WelcomeIntro } from './components/WelcomeIntro';
 import { WordDetailModal } from './components/WordDetailModal';
 import { WordFormModal } from './components/WordFormModal';
 import { FONTS, PALETTES } from './data/themes';
 import { useDic2naryStore } from './hooks/useDic2naryStore';
+import {
+  disableBiometric,
+  isBiometricEnabled,
+  isBiometricSupported,
+  registerBiometricPasskey,
+} from './lib/biometric';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 
 type TabId = 'corkboard' | 'dictionary' | 'stickers' | 'quiz';
 
@@ -28,6 +39,14 @@ export function App() {
   const [wordFormOpen, setWordFormOpen] = useState(false);
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
 
+  // Estado de autenticación (Supabase Auth + Biometría WebAuthn) y animación de entrada
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [session, setSession] = useState<Session | null>(null);
+  const [biometricSupported, setBiometricSupported] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(() => isBiometricEnabled());
+  const [unlocked, setUnlocked] = useState(() => !isSupabaseConfigured);
+  const [showIntro, setShowIntro] = useState(() => !isSupabaseConfigured);
+
   useEffect(() => {
     const palette = PALETTES[state.theme.palette] ?? PALETTES.cream;
     const font = FONTS.find((f) => f.id === state.theme.font) ?? FONTS[0];
@@ -38,6 +57,67 @@ export function App() {
     root.style.setProperty('--font-body', font.body);
   }, [state.theme.palette, state.theme.font]);
 
+  useEffect(() => {
+    void isBiometricSupported().then(setBiometricSupported);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSession(data.session);
+      if (data.session) {
+        if (!isBiometricEnabled()) {
+          setUnlocked(true);
+          setShowIntro(true);
+        }
+      }
+      setAuthReady(true);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+      setSession(nextSession);
+      if (!nextSession) {
+        setUnlocked(false);
+        setShowIntro(false);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleUnlocked = () => {
+    setUnlocked(true);
+    setShowIntro(true);
+  };
+
+  const handleToggleBiometric = async () => {
+    if (biometricEnabled) {
+      disableBiometric();
+      setBiometricEnabled(false);
+      return;
+    }
+    const uid = session?.user.id || activeUserId;
+    const email = session?.user.email || `${activeUser.name}@dic2nary.local`;
+    const ok = await registerBiometricPasskey(uid, email);
+    if (ok) setBiometricEnabled(true);
+  };
+
+  const handleSignOut = async () => {
+    setCustomizerOpen(false);
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setUnlocked(false);
+    setShowIntro(false);
+  };
+
   const selectedWord = selectedWordId
     ? state.words.find((w) => w.id === selectedWordId) ?? null
     : null;
@@ -47,23 +127,61 @@ export function App() {
     ? state.placedStickers.filter((s) => s.target === selectedWord.id)
     : [];
 
+  // 1. Cargando sesión inicial
+  if (!authReady) {
+    return (
+      <div
+        className={`flex min-h-[100dvh] items-center justify-center paper-${state.theme.paper}`}
+      >
+        <span className="font-heading text-2xl font-bold opacity-55 animate-pulse">
+          {state.theme.notebookTitle}
+        </span>
+      </div>
+    );
+  }
+
+  // 2. Pantalla de Login (Supabase Auth + Huella / Face ID)
+  if (isSupabaseConfigured && (!session || !unlocked)) {
+    return (
+      <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
+        <AuthGate
+          notebookTitle={state.theme.notebookTitle}
+          users={state.users}
+          hasActiveSession={Boolean(session)}
+          sessionEmail={session?.user.email}
+          biometricSupported={biometricSupported}
+          biometricEnabled={biometricEnabled}
+          onUnlocked={handleUnlocked}
+          onBiometricEnabledChange={setBiometricEnabled}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className={`relative flex min-h-[100dvh] flex-col paper-${state.theme.paper} transition-colors`}
     >
-      {/* Controles superiores flotantes (cero barra web con bordes) */}
+      {/* 3. Animación de bienvenida con sus dos fotos de perfil */}
+      {showIntro && (
+        <WelcomeIntro
+          notebookTitle={state.theme.notebookTitle}
+          users={state.users}
+          activeUser={activeUser}
+          onFinish={() => setShowIntro(false)}
+        />
+      )}
+
+      {/* Controles superiores flotantes */}
       <div className="pointer-events-none fixed top-0 right-0 left-0 z-40">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 pt-[max(0.85rem,env(safe-area-inset-top))]">
-          {/* Switcher de usuario + punto discreto de estado */}
           <button
             type="button"
             onClick={() => store.setActiveUserId(activeUserId === 'user_a' ? 'user_b' : 'user_a')}
-            className="glass-dock pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full pr-3.5 pl-2 text-xs font-semibold transition active:scale-95"
+            className="glass-dock pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-xs font-semibold transition active:scale-95"
             title={`Activo: ${activeUser.name}. Toca para cambiar a ${otherUser.name}`}
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/5 text-base">
-              {activeUser.avatar}
-            </span>
+            <UserAvatar user={activeUser} size="sm" />
             <span>{activeUser.name}</span>
             <span
               className={`h-1.5 w-1.5 rounded-full ${
@@ -83,12 +201,11 @@ export function App() {
             />
           </button>
 
-          {/* Botón flotante de tema */}
           <button
             type="button"
             onClick={() => setCustomizerOpen(true)}
             className="glass-dock pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95"
-            title="Tema, papel y perfiles"
+            title="Tema, papel, fotos y cuenta"
             aria-label="Personalizar"
           >
             <Palette className="h-4 w-4" />
@@ -96,7 +213,7 @@ export function App() {
         </div>
       </div>
 
-      {/* Lienzo principal a pantalla completa (sin cajas contenedor) */}
+      {/* Lienzo principal */}
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-18 pb-28 sm:px-8">
         {tab === 'corkboard' && (
           <CorkboardView
@@ -145,7 +262,7 @@ export function App() {
         {tab === 'quiz' && <QuizView words={state.words} users={state.users} />}
       </main>
 
-      {/* Cápsula flotante inferior estilo app nativa (móvil y desktop) */}
+      {/* Cápsula flotante inferior */}
       <div className="pointer-events-none fixed right-0 bottom-0 left-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <nav
           aria-label="Navegación principal"
@@ -221,6 +338,11 @@ export function App() {
         onUpdateProfile={store.updateProfile}
         onExportJson={store.exportBackupJson}
         onResetDemo={store.resetDemo}
+        authEmail={session?.user.email}
+        biometricSupported={biometricSupported}
+        biometricEnabled={biometricEnabled}
+        onToggleBiometric={handleToggleBiometric}
+        onSignOut={handleSignOut}
       />
 
       <WordFormModal

@@ -24,6 +24,7 @@ import type {
 } from '../types';
 import { DoodlePad } from './DoodlePad';
 import { StickerLayer } from './StickerLayer';
+import { UserAvatar } from './UserAvatar';
 
 interface CorkboardViewProps {
   theme: ThemeConfig;
@@ -197,7 +198,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-2xl leading-none">{u.avatar}</span>
+                      <UserAvatar user={u} size="md" />
                       <div className="min-w-0">
                         <span className="text-sm font-bold">{u.name}</span>
                         <p className="truncate text-xs opacity-70">
