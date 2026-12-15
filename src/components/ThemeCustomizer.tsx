@@ -14,6 +14,7 @@ import {
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
 import { uploadMediaFile } from '../lib/supabase';
 import type { PaletteId, ThemeConfig, UserId, UserProfile } from '../types';
+import { CharacterThemePicker } from './CharacterThemePicker';
 import { UserAvatar } from './UserAvatar';
 
 interface ThemeCustomizerProps {
@@ -138,18 +139,28 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
           {section === 'style' && (
             <>
               <section className="space-y-2.5">
+                <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
+                  <Sparkles className="h-3.5 w-3.5" /> Tema de personaje favorito
+                </h3>
+                <CharacterThemePicker
+                  current={theme.characterTheme}
+                  onSelect={(characterTheme) => onUpdateTheme({ characterTheme })}
+                />
+              </section>
+
+              <section className="space-y-2.5 border-t ink-divider pt-4">
                 <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
-                  Paleta de color
+                  Paletas clásicas
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
                   {(Object.keys(PALETTES) as PaletteId[]).map((pid) => {
                     const p = PALETTES[pid];
-                    const active = theme.palette === pid;
+                    const active = !theme.characterTheme && theme.palette === pid;
                     return (
                       <button
                         key={pid}
                         type="button"
-                        onClick={() => onUpdateTheme({ palette: pid })}
+                        onClick={() => onUpdateTheme({ palette: pid, characterTheme: undefined })}
                         className={`flex items-center justify-between rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
                           active
                             ? 'ring-2 ring-amber-500 border-transparent subtle-surface'

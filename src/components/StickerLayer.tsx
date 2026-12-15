@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { RotateCcw, RotateCw, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { RotateCcw, RotateCw, Trash2, Volume2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { PlacedSticker, StickerAsset } from '../types';
 
 interface StickerLayerProps {
@@ -19,6 +19,8 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const draggingRef = useRef<{
     id: string;
     pointerId: number;
@@ -27,6 +29,18 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
   } | null>(null);
 
   const assetMap = new Map(library.map((a) => [a.id, a]));
+
+  const playStickerAudio = (stickerId: string, audioUrl: string) => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    const audio = new Audio(audioUrl);
+    audioRef.current = audio;
+    setPlayingId(stickerId);
+    audio.onended = () => setPlayingId((prev) => (prev === stickerId ? null : prev));
+    audio.onerror = () => setPlayingId((prev) => (prev === stickerId ? null : prev));
+    void audio.play().catch(() => setPlayingId(null));
+  };
 
   const handlePointerDown = (e: React.PointerEvent, sticker: PlacedSticker) => {
     if (!editable) return;
@@ -81,6 +95,8 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
         const asset = assetMap.get(sticker.assetId);
         if (!asset) return null;
         const isSelected = editable && selectedId === sticker.id;
+        const hasAudio = Boolean(asset.audioUrl);
+        const isPlaying = playingId === sticker.id;
 
         return (
           <div
@@ -89,30 +105,55 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
               left: `${sticker.x}%`,
               top: `${sticker.y}%`,
               zIndex: 10 + (sticker.zIndex % 50),
-              transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) scale(${sticker.scale})`,
+              transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) scale(${
+                isPlaying ? sticker.scale * 1.14 : sticker.scale
+              })`,
             }}
             onPointerDown={(e) => handlePointerDown(e, sticker)}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onClick={(e) => {
-              if (!editable) return;
-              e.stopPropagation();
-              setSelectedId(sticker.id);
+              if (editable) {
+                e.stopPropagation();
+                setSelectedId(sticker.id);
+              } else if (hasAudio && asset.audioUrl) {
+                e.stopPropagation();
+                playStickerAudio(sticker.id, asset.audioUrl);
+              }
             }}
-            className={`sticker-cutout absolute transition-shadow ${
-              editable ? 'pointer-events-auto cursor-grab active:cursor-grabbing' : ''
+            className={`sticker-cutout absolute transition-transform duration-150 ${
+              editable
+                ? 'pointer-events-auto cursor-grab active:cursor-grabbing'
+                : hasAudio
+                  ? 'pointer-events-auto cursor-pointer'
+                  : ''
             } ${isSelected ? 'ring-2 ring-amber-500 ring-offset-2 rounded-xl' : ''}`}
-            title={asset.label}
+            title={hasAudio ? `${asset.label} (toca para escuchar)` : asset.label}
           >
             {asset.kind === 'emoji' ? (
-              <span className="block text-4xl leading-none select-none">{asset.content}</span>
+              <span className={`block text-4xl leading-none select-none ${isPlaying ? 'animate-bounce' : ''}`}>
+                {asset.content}
+              </span>
             ) : (
               <img
                 src={asset.content}
                 alt={asset.label}
                 draggable={false}
-                className="sticker-image-cutout h-16 w-16 object-cover select-none"
+                className={`sticker-image-cutout h-16 w-16 object-cover select-none ${
+                  isPlaying ? 'animate-bounce' : ''
+                }`}
               />
+            )}
+
+            {/* Indicador discreto de sticker con audio */}
+            {hasAudio && !isSelected && (
+              <span
+                className={`accent-btn absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full shadow ${
+                  isPlaying ? 'animate-ping' : ''
+                }`}
+              >
+                <Volume2 className="h-3 w-3" />
+              </span>
             )}
 
             {isSelected && (
@@ -122,6 +163,16 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
                 style={{ transform: `rotate(${-sticker.rotation}deg) scale(${1 / sticker.scale})` }}
                 className="absolute -top-10 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-neutral-900/90 px-2 py-1 text-white shadow-lg"
               >
+                {hasAudio && asset.audioUrl && (
+                  <button
+                    type="button"
+                    onClick={() => playStickerAudio(sticker.id, asset.audioUrl!)}
+                    className="p-1 text-emerald-300 hover:text-emerald-200"
+                    title="Escuchar audio"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onUpdate(sticker.id, { rotation: sticker.rotation - 15 })}

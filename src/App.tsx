@@ -52,14 +52,26 @@ export function App() {
   const [showIntro, setShowIntro] = useState(false);
 
   useEffect(() => {
-    const palette = PALETTES[state.theme.palette] ?? PALETTES.cream;
     const font = FONTS.find((f) => f.id === state.theme.font) ?? FONTS[0];
     const root = document.documentElement;
+    const ct = state.theme.characterTheme;
 
-    Object.entries(palette.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+    if (ct) {
+      root.style.setProperty('--bg-page', ct.bgPage);
+      root.style.setProperty('--bg-card', ct.bgCard);
+      root.style.setProperty('--bg-subtle', ct.bgSubtle);
+      root.style.setProperty('--text-main', ct.textMain);
+      root.style.setProperty('--text-muted', ct.textMuted);
+      root.style.setProperty('--accent', ct.accent);
+      root.style.setProperty('--accent-soft', ct.accentSoft);
+      root.style.setProperty('--border-color', ct.borderColor);
+    } else {
+      const palette = PALETTES[state.theme.palette] ?? PALETTES.cream;
+      Object.entries(palette.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+    }
     root.style.setProperty('--font-heading', font.heading);
     root.style.setProperty('--font-body', font.body);
-  }, [state.theme.palette, state.theme.font]);
+  }, [state.theme.palette, state.theme.font, state.theme.characterTheme]);
 
   useEffect(() => {
     void isBiometricSupported().then(setBiometricSupported);
@@ -177,13 +189,15 @@ export function App() {
     );
   }
 
-  // 3. Paso 01: Personalización de perfil (primera vez al entrar)
+  // 3. Paso 01 y 02: Personalización de perfil + Estética / Personaje favorito
   if (!profileDone) {
     return (
       <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
         <ProfileOnboarding
           users={state.users}
           initialUserId={activeUserId}
+          theme={state.theme}
+          onUpdateTheme={store.updateTheme}
           onComplete={handleProfileOnboardingComplete}
         />
       </div>

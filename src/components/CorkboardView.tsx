@@ -166,6 +166,18 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
         >
           <div className="relative z-10 flex flex-1 flex-col justify-center space-y-8">
             <div className="space-y-3">
+              {theme.characterTheme && (
+                <div className="inline-flex items-center gap-2 rounded-full subtle-surface py-1 pr-3 pl-1">
+                  <img
+                    src={theme.characterTheme.imageUrl}
+                    alt={theme.characterTheme.name}
+                    className="h-6 w-6 rounded-full object-cover"
+                  />
+                  <span className="text-[11px] font-semibold opacity-80">
+                    Tema: {theme.characterTheme.name}
+                  </span>
+                </div>
+              )}
               <p className="text-xs font-semibold uppercase tracking-[0.18em] opacity-50">
                 {words.length} {words.length === 1 ? 'palabra compartida' : 'palabras compartidas'}
               </p>
@@ -200,10 +212,16 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
                     <div className="flex items-center gap-3 min-w-0">
                       <UserAvatar user={u} size="md" />
                       <div className="min-w-0">
-                        <span className="text-sm font-bold">{u.name}</span>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-sm font-bold">{u.name}</span>
+                          {u.nickname && (
+                            <span className="text-[11px] italic opacity-55">“{u.nickname}”</span>
+                          )}
+                        </div>
                         <p className="truncate text-xs opacity-70">
                           {u.moodEmoji} {u.moodText}
                         </p>
+                        {u.bio && <p className="truncate text-[11px] opacity-55">{u.bio}</p>}
                       </div>
                     </div>
                     {isMe && (

@@ -308,12 +308,13 @@ export function useDic2naryStore() {
   );
 
   const addCustomSticker = useCallback(
-    (label: string, content: string, kind: 'image' | 'emoji' = 'image') => {
+    (label: string, content: string, kind: 'image' | 'emoji' = 'image', audioUrl?: string) => {
       const asset: StickerAsset = {
         id: uid('stk'),
         label: label.trim() || 'Sticker',
         kind,
         content,
+        audioUrl,
         createdBy: activeUserId,
       };
       updateState((prev) => ({

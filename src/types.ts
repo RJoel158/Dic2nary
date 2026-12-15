@@ -11,6 +11,9 @@ export type PartOfSpeech =
 export interface UserProfile {
   id: UserId;
   name: string;
+  nickname?: string;
+  bio?: string;
+  favoriteThing?: string;
   avatar: string;
   photoUrl?: string;
   color: string;
@@ -59,17 +62,18 @@ export interface StickerAsset {
   label: string;
   kind: 'emoji' | 'image';
   content: string;
+  audioUrl?: string;
   createdBy: 'system' | UserId;
 }
 
 export interface PlacedSticker {
   id: string;
   assetId: string;
-  target: 'corkboard' | string; // 'corkboard' or a WordEntry id
-  x: number; // percentage 0..100
-  y: number; // percentage 0..100
-  rotation: number; // degrees
-  scale: number; // 0.6..2
+  target: 'corkboard' | string;
+  x: number;
+  y: number;
+  rotation: number;
+  scale: number;
   placedBy: UserId;
   zIndex: number;
 }
@@ -85,9 +89,24 @@ export interface PostIt {
   createdAt: string;
 }
 
-export type PaletteId = 'cream' | 'matcha' | 'rose' | 'midnight' | 'sunset';
+export type PaletteId = 'cream' | 'matcha' | 'rose' | 'sunset' | 'midnight';
 export type PaperId = 'plain' | 'grid' | 'dots' | 'lined' | 'cork';
 export type FontId = 'editorial' | 'handwritten' | 'modern' | 'retro';
+
+export interface CharacterTheme {
+  id: string;
+  name: string;
+  source: 'anime' | 'pokemon';
+  imageUrl: string;
+  accent: string;
+  bgPage: string;
+  bgCard: string;
+  bgSubtle: string;
+  textMain: string;
+  textMuted: string;
+  borderColor: string;
+  accentSoft: string;
+}
 
 export interface ThemeConfig {
   palette: PaletteId;
@@ -95,6 +114,7 @@ export interface ThemeConfig {
   font: FontId;
   notebookTitle: string;
   notebookSubtitle: string;
+  characterTheme?: CharacterTheme;
 }
 
 export interface AppState {
