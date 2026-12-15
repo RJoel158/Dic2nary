@@ -257,6 +257,38 @@ body {
   animation: gentle-float 4.2s ease-in-out infinite;
 }
 
+@keyframes mascot-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+
+@keyframes mascot-hop {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  35% {
+    transform: translateY(-18px) scale(1.12) rotate(-6deg);
+  }
+  70% {
+    transform: translateY(2px) scale(0.95) rotate(4deg);
+  }
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-mascot-bob {
+  animation: mascot-bob 3.2s ease-in-out infinite;
+}
+
+.animate-mascot-hop {
+  animation: mascot-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-sheet-up,
@@ -264,7 +296,9 @@ body {
   .intro-avatar-right,
   .intro-sparkle,
   .intro-text,
-  .animate-float-slow {
+  .animate-float-slow,
+  .animate-mascot-bob,
+  .animate-mascot-hop {
     animation: none;
   }
 }

@@ -93,13 +93,20 @@ export type PaletteId = 'cream' | 'matcha' | 'rose' | 'sunset' | 'midnight';
 export type PaperId = 'plain' | 'grid' | 'dots' | 'lined' | 'cork';
 export type FontId = 'editorial' | 'handwritten' | 'modern' | 'retro';
 
+export type CharacterDisplayMode = 'both' | 'mascot' | 'backdrop' | 'colors';
+
 export interface CharacterTheme {
   id: string;
   name: string;
-  source: 'preset' | 'cartoon' | 'anime' | 'pokemon';
+  source: 'preset' | 'cartoon' | 'anime' | 'disney' | 'pokemon';
   imageUrl?: string;
+  mascotUrl?: string;
+  backdropUrl?: string;
   badgeEmoji?: string;
+  displayMode?: CharacterDisplayMode;
+  darkMode?: boolean;
   accent: string;
+  accentSecondary?: string;
   bgPage: string;
   bgCard: string;
   bgSubtle: string;

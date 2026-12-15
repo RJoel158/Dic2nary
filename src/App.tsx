@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { AuthGate } from './components/AuthGate';
+import { CharacterStage } from './components/CharacterStage';
 import { CorkboardView } from './components/CorkboardView';
 import { DictionaryView } from './components/DictionaryView';
 import { ProfileOnboarding } from './components/ProfileOnboarding';
@@ -320,14 +321,17 @@ export function App() {
   // 4. Onboarding: Paso 01 (Perfil) + Paso 02 (Estética y personaje favorito)
   if (!profileDone) {
     return (
-      <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
-        <ProfileOnboarding
-          users={state.users}
-          initialUserId={activeUserId}
-          theme={state.theme}
-          onUpdateTheme={store.updateTheme}
-          onComplete={handleProfileOnboardingComplete}
-        />
+      <div className={`relative min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
+        <CharacterStage theme={state.theme.characterTheme} partnerName={otherUser.name} />
+        <div className="relative z-10">
+          <ProfileOnboarding
+            users={state.users}
+            initialUserId={activeUserId}
+            theme={state.theme}
+            onUpdateTheme={store.updateTheme}
+            onComplete={handleProfileOnboardingComplete}
+          />
+        </div>
       </div>
     );
   }
@@ -336,6 +340,9 @@ export function App() {
     <div
       className={`relative flex min-h-[100dvh] flex-col paper-${state.theme.paper} transition-colors`}
     >
+      {/* Escenario vivo del personaje elegido (fondo atmosférico + mascota animada) */}
+      <CharacterStage theme={state.theme.characterTheme} partnerName={otherUser.name} />
+
       {/* 5. Animación de bienvenida con sus dos fotos de perfil */}
       {showIntro && (
         <WelcomeIntro
@@ -388,7 +395,7 @@ export function App() {
       </div>
 
       {/* Lienzo principal */}
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-18 pb-28 sm:px-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-18 pb-28 sm:px-8">
         {tab === 'corkboard' && (
           <CorkboardView
             theme={state.theme}
