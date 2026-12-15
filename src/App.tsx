@@ -11,6 +11,7 @@ import type { Session } from '@supabase/supabase-js';
 import { AuthGate } from './components/AuthGate';
 import { CorkboardView } from './components/CorkboardView';
 import { DictionaryView } from './components/DictionaryView';
+import { ProfileOnboarding } from './components/ProfileOnboarding';
 import { QuizView } from './components/QuizView';
 import { StickerStudioView } from './components/StickerStudioView';
 import { ThemeCustomizer } from './components/ThemeCustomizer';
@@ -39,13 +40,16 @@ export function App() {
   const [wordFormOpen, setWordFormOpen] = useState(false);
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
 
-  // Estado de autenticación (Supabase Auth + Biometría WebAuthn) y animación de entrada
+  // Estado de autenticación (Supabase Auth + Biometría WebAuthn), onboarding de perfil y animación
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [biometricSupported, setBiometricSupported] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(() => isBiometricEnabled());
   const [unlocked, setUnlocked] = useState(() => !isSupabaseConfigured);
-  const [showIntro, setShowIntro] = useState(() => !isSupabaseConfigured);
+  const [profileDone, setProfileDone] = useState(
+    () => localStorage.getItem('dic2nary_profile_done_v1') === '1'
+  );
+  const [showIntro, setShowIntro] = useState(false);
 
   useEffect(() => {
     const palette = PALETTES[state.theme.palette] ?? PALETTES.cream;
@@ -71,7 +75,9 @@ export function App() {
       if (data.session) {
         if (!isBiometricEnabled()) {
           setUnlocked(true);
-          setShowIntro(true);
+          if (localStorage.getItem('dic2nary_profile_done_v1') === '1') {
+            setShowIntro(true);
+          }
         }
       }
       setAuthReady(true);
@@ -94,6 +100,19 @@ export function App() {
 
   const handleUnlocked = () => {
     setUnlocked(true);
+    if (localStorage.getItem('dic2nary_profile_done_v1') === '1') {
+      setShowIntro(true);
+    }
+  };
+
+  const handleProfileOnboardingComplete = (
+    chosenId: 'user_a' | 'user_b',
+    patch: Partial<typeof activeUser>
+  ) => {
+    store.setActiveUserId(chosenId);
+    store.updateProfile(chosenId, patch);
+    localStorage.setItem('dic2nary_profile_done_v1', '1');
+    setProfileDone(true);
     setShowIntro(true);
   };
 
@@ -153,6 +172,19 @@ export function App() {
           biometricEnabled={biometricEnabled}
           onUnlocked={handleUnlocked}
           onBiometricEnabledChange={setBiometricEnabled}
+        />
+      </div>
+    );
+  }
+
+  // 3. Paso 01: Personalización de perfil (primera vez al entrar)
+  if (!profileDone) {
+    return (
+      <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
+        <ProfileOnboarding
+          users={state.users}
+          initialUserId={activeUserId}
+          onComplete={handleProfileOnboardingComplete}
         />
       </div>
     );
