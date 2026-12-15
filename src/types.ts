@@ -132,9 +132,19 @@ export interface MascotMessage {
   createdAt: string;
 }
 
+export interface TamagotchiPet {
+  id: string;
+  name: string;
+  style: 'pixel' | '3d';
+  pixelUrl: string;
+  model3dUrl: string;
+  roamEnabled: boolean;
+}
+
 export interface MascotState {
   happiness: number; // 0..100
   energy: number; // 0..100
+  pet?: TamagotchiPet;
   lastActionText?: string;
   lastActionBy?: UserId;
   lastMessage?: MascotMessage;

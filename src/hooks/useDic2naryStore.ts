@@ -473,6 +473,22 @@ export function useDic2naryStore(spaceId: string | null) {
     [activeUserId, updateState]
   );
 
+  const setTamagotchiPet = useCallback(
+    (pet?: import('../types').TamagotchiPet) => {
+      updateState((prev) => {
+        const cur = prev.mascot ?? { happiness: 85, energy: 80 };
+        return {
+          ...prev,
+          mascot: {
+            ...cur,
+            pet,
+          },
+        };
+      });
+    },
+    [updateState]
+  );
+
   const nextWeeklyPrompt = useCallback(() => {
     updateState((prev) => ({
       ...prev,
@@ -519,6 +535,7 @@ export function useDic2naryStore(spaceId: string | null) {
     petMascot,
     feedMascot,
     sendMascotMessage,
+    setTamagotchiPet,
     nextWeeklyPrompt,
     exportBackupJson,
     resetDemo,

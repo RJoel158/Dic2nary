@@ -545,6 +545,8 @@ export function App() {
         onClose={() => setCustomizerOpen(false)}
         theme={state.theme}
         onUpdateTheme={store.updateTheme}
+        pet={state.mascot?.pet}
+        onSetPet={store.setTamagotchiPet}
         users={state.users}
         onUpdateProfile={store.updateProfile}
         onExportJson={store.exportBackupJson}

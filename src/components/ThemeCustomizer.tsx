@@ -18,8 +18,9 @@ import {
 } from 'lucide-react';
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
 import { buildInviteUrl, uploadMediaFile } from '../lib/supabase';
-import type { PaletteId, ThemeConfig, UserId, UserProfile } from '../types';
+import type { PaletteId, TamagotchiPet, ThemeConfig, UserId, UserProfile } from '../types';
 import { CharacterThemePicker } from './CharacterThemePicker';
+import { TamagotchiPicker } from './TamagotchiPicker';
 import { UserAvatar } from './UserAvatar';
 
 interface ThemeCustomizerProps {
@@ -27,6 +28,8 @@ interface ThemeCustomizerProps {
   onClose: () => void;
   theme: ThemeConfig;
   onUpdateTheme: (patch: Partial<ThemeConfig>) => void;
+  pet?: TamagotchiPet;
+  onSetPet: (pet?: TamagotchiPet) => void;
   users: Record<UserId, UserProfile>;
   onUpdateProfile: (userId: UserId, patch: Partial<UserProfile>) => void;
   onExportJson: () => void;
@@ -45,13 +48,15 @@ interface ThemeCustomizerProps {
   onRequestNotifications: () => Promise<void>;
 }
 
-type CustomizerTab = 'style' | 'profiles' | 'data';
+type CustomizerTab = 'style' | 'pet' | 'profiles' | 'data';
 
 export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   open,
   onClose,
   theme,
   onUpdateTheme,
+  pet,
+  onSetPet,
   users,
   onUpdateProfile,
   onExportJson,
@@ -133,10 +138,11 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
         </div>
 
         {/* Pestañas */}
-        <div className="subtle-surface mb-5 grid grid-cols-3 rounded-full p-1">
+        <div className="subtle-surface mb-5 grid grid-cols-4 rounded-full p-1">
           {(
             [
-              { id: 'style', label: 'Estilo' },
+              { id: 'style', label: 'Tema' },
+              { id: 'pet', label: 'Mascota' },
               { id: 'profiles', label: 'Nosotros' },
               { id: 'data', label: 'Cuenta' },
             ] as { id: CustomizerTab; label: string }[]
@@ -145,7 +151,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
               key={t.id}
               type="button"
               onClick={() => setSection(t.id)}
-              className={`rounded-full py-1.5 text-xs font-semibold transition ${
+              className={`rounded-full py-1.5 text-[11px] font-semibold transition ${
                 section === t.id ? 'accent-btn shadow-xs' : 'opacity-70 hover:opacity-100'
               }`}
             >
@@ -254,7 +260,12 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
             </>
           )}
 
-          {/* TAB 2: NOSOTROS (fotos de perfil + portada con estado local sin lag) */}
+          {/* TAB 2: MASCOTA TAMAGOTCHI (INDEPENDIENTE DEL TEMA) */}
+          {section === 'pet' && (
+            <TamagotchiPicker current={pet} onSelect={onSetPet} />
+          )}
+
+          {/* TAB 3: NOSOTROS (fotos de perfil + portada con estado local sin lag) */}
           {section === 'profiles' && (
             <>
               <section className="space-y-2.5">
