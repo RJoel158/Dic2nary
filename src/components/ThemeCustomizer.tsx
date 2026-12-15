@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
   Camera,
+  Check,
+  Copy,
   Download,
   Fingerprint,
   LogOut,
   Palette,
   RotateCcw,
+  Share2,
   Sparkles,
   Type,
   User,
   X,
 } from 'lucide-react';
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
-import { uploadMediaFile } from '../lib/supabase';
+import { buildInviteUrl, uploadMediaFile } from '../lib/supabase';
 import type { PaletteId, ThemeConfig, UserId, UserProfile } from '../types';
 import { CharacterThemePicker } from './CharacterThemePicker';
 import { UserAvatar } from './UserAvatar';
@@ -27,6 +30,7 @@ interface ThemeCustomizerProps {
   onExportJson: () => void;
   onResetDemo: () => void;
   authEmail?: string | null;
+  spaceId?: string | null;
   biometricSupported: boolean;
   biometricEnabled: boolean;
   onToggleBiometric: () => Promise<void>;
@@ -45,12 +49,14 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   onExportJson,
   onResetDemo,
   authEmail,
+  spaceId,
   biometricSupported,
   biometricEnabled,
   onToggleBiometric,
   onSignOut,
 }) => {
   const [section, setSection] = useState<CustomizerTab>('style');
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [titleDraft, setTitleDraft] = useState(theme.notebookTitle);
   const [subtitleDraft, setSubtitleDraft] = useState(theme.notebookSubtitle);
   const [nameA, setNameA] = useState(users.user_a.name);
@@ -319,9 +325,51 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
             </>
           )}
 
-          {/* TAB 3: CUENTA, HUELLA Y RESPALDO */}
+          {/* TAB 3: CUENTA, INVITACIÓN, HUELLA Y RESPALDO */}
           {section === 'data' && (
             <section className="space-y-3">
+              {spaceId && (
+                <div className="subtle-surface space-y-2.5 rounded-2xl p-3.5">
+                  <div className="text-xs font-bold">Invita a tu persona favorita 💌</div>
+                  <p className="text-[11px] opacity-70">
+                    Envíale este link para que cree su cuenta y entre directo a este mismo diccionario:
+                  </p>
+                  <div className="card-surface truncate rounded-xl px-3 py-2 font-mono text-[11px]">
+                    {buildInviteUrl(spaceId)}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(buildInviteUrl(spaceId));
+                        setCopiedInvite(true);
+                        window.setTimeout(() => setCopiedInvite(false), 2000);
+                      }}
+                      className="card-surface inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold"
+                    >
+                      {copiedInvite ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedInvite ? 'Copiado' : 'Copiar link'}
+                    </button>
+                    {typeof navigator !== 'undefined' && 'share' in navigator && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void navigator.share({
+                            title: theme.notebookTitle,
+                            text: `¡Únete a nuestro diccionario compartido “${theme.notebookTitle}”!`,
+                            url: buildInviteUrl(spaceId),
+                          })
+                        }
+                        className="accent-btn inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        Compartir
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {authEmail && (
                 <div className="subtle-surface rounded-2xl p-3.5 text-xs">
                   <span className="opacity-60">Sesión activa:</span>

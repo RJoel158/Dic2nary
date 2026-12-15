@@ -13,12 +13,14 @@ import { CorkboardView } from './components/CorkboardView';
 import { DictionaryView } from './components/DictionaryView';
 import { ProfileOnboarding } from './components/ProfileOnboarding';
 import { QuizView } from './components/QuizView';
+import { SpaceLobby } from './components/SpaceLobby';
 import { StickerStudioView } from './components/StickerStudioView';
 import { ThemeCustomizer } from './components/ThemeCustomizer';
 import { UserAvatar } from './components/UserAvatar';
 import { WelcomeIntro } from './components/WelcomeIntro';
 import { WordDetailModal } from './components/WordDetailModal';
 import { WordFormModal } from './components/WordFormModal';
+import { INITIAL_STATE } from './data/seed';
 import { FONTS, PALETTES } from './data/themes';
 import { useDic2naryStore } from './hooks/useDic2naryStore';
 import {
@@ -27,12 +29,46 @@ import {
   isBiometricSupported,
   registerBiometricPasskey,
 } from './lib/biometric';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
+import {
+  DEFAULT_SPACE_ID,
+  fetchSpaceSummary,
+  getUserMembership,
+  isSupabaseConfigured,
+  saveRemoteState,
+  saveUserMembership,
+  supabase,
+} from './lib/supabase';
+import type { UserId } from './types';
 
 type TabId = 'corkboard' | 'dictionary' | 'stickers' | 'quiz';
 
+function getJoinCodeFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const q = new URLSearchParams(window.location.search).get('join');
+  return q ? q.trim().toLowerCase() : null;
+}
+
+function clearJoinParamFromUrl(): void {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('join')) {
+    url.searchParams.delete('join');
+    window.history.replaceState({}, '', url.pathname + url.search);
+  }
+}
+
 export function App() {
-  const store = useDic2naryStore();
+  const [joinCode] = useState<string | null>(() => getJoinCodeFromUrl());
+  const [inviteTitle, setInviteTitle] = useState<string | null>(null);
+
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [session, setSession] = useState<Session | null>(null);
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [spaceId, setSpaceId] = useState<string | null>(() =>
+    isSupabaseConfigured ? null : DEFAULT_SPACE_ID
+  );
+
+  const store = useDic2naryStore(spaceId);
   const { state, activeUserId, activeUser, otherUser, syncStatus } = store;
 
   const [tab, setTab] = useState<TabId>('corkboard');
@@ -40,9 +76,6 @@ export function App() {
   const [wordFormOpen, setWordFormOpen] = useState(false);
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
 
-  // Estado de autenticación (Supabase Auth + Biometría WebAuthn), onboarding de perfil y animación
-  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
-  const [session, setSession] = useState<Session | null>(null);
   const [biometricSupported, setBiometricSupported] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(() => isBiometricEnabled());
   const [unlocked, setUnlocked] = useState(() => !isSupabaseConfigured);
@@ -51,6 +84,15 @@ export function App() {
   );
   const [showIntro, setShowIntro] = useState(false);
 
+  // Si llegó con ?join=CODE, consultamos el nombre del diccionario para el banner de invitación
+  useEffect(() => {
+    if (!joinCode || !isSupabaseConfigured) return;
+    void fetchSpaceSummary(joinCode).then((s) => {
+      if (s.exists) setInviteTitle(s.title || 'Dic2nary compartido');
+    });
+  }, [joinCode]);
+
+  // Aplicar paleta (personaje o clásica) y tipografía
   useEffect(() => {
     const font = FONTS.find((f) => f.id === state.theme.font) ?? FONTS[0];
     const root = document.documentElement;
@@ -77,6 +119,7 @@ export function App() {
     void isBiometricSupported().then(setBiometricSupported);
   }, []);
 
+  // Sesión de Supabase Auth
   useEffect(() => {
     if (!supabase) return;
     let mounted = true;
@@ -84,13 +127,8 @@ export function App() {
     void supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       setSession(data.session);
-      if (data.session) {
-        if (!isBiometricEnabled()) {
-          setUnlocked(true);
-          if (localStorage.getItem('dic2nary_profile_done_v1') === '1') {
-            setShowIntro(true);
-          }
-        }
+      if (data.session && !isBiometricEnabled()) {
+        setUnlocked(true);
       }
       setAuthReady(true);
     });
@@ -101,6 +139,7 @@ export function App() {
       if (!nextSession) {
         setUnlocked(false);
         setShowIntro(false);
+        setSpaceId(null);
       }
     });
 
@@ -110,19 +149,93 @@ export function App() {
     };
   }, []);
 
+  // Resolver membresía (qué diccionario y qué rol user_a / user_b pertenece a esta cuenta)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !session || !unlocked) return;
+    let mounted = true;
+    setMembershipLoading(true);
+
+    const resolveMembership = async () => {
+      // 1. Si vino por link de invitación (?join=CODE), unirlo como user_b automáticamente
+      if (joinCode) {
+        const summary = await fetchSpaceSummary(joinCode);
+        if (summary.exists) {
+          const existing = await getUserMembership(session.user.id);
+          const role: UserId =
+            existing && existing.space_id === joinCode ? existing.role : 'user_b';
+          await saveUserMembership(session.user.id, joinCode, role);
+          clearJoinParamFromUrl();
+          if (!mounted) return;
+          store.setActiveUserId(role);
+          setSpaceId(joinCode);
+          setMembershipLoading(false);
+          if (localStorage.getItem(`dic2nary_profile_done_${session.user.id}`) === '1') {
+            setProfileDone(true);
+            setShowIntro(true);
+          } else {
+            setProfileDone(false);
+          }
+          return;
+        }
+      }
+
+      // 2. Si no vino con link, buscar si ya tiene diccionario vinculado
+      const existing = await getUserMembership(session.user.id);
+      if (!mounted) return;
+      if (existing) {
+        store.setActiveUserId(existing.role);
+        setSpaceId(existing.space_id);
+        const done = localStorage.getItem(`dic2nary_profile_done_${session.user.id}`) === '1';
+        setProfileDone(done);
+        if (done) setShowIntro(true);
+      } else {
+        setSpaceId(null);
+      }
+      setMembershipLoading(false);
+    };
+
+    void resolveMembership();
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, unlocked]);
+
+  const handleCreateSpace = async (newSpaceId: string, title: string) => {
+    if (!session) return;
+    const initial = {
+      ...INITIAL_STATE,
+      theme: { ...INITIAL_STATE.theme, notebookTitle: title },
+      updatedAt: new Date().toISOString(),
+    };
+    await saveRemoteState(newSpaceId, initial);
+    await saveUserMembership(session.user.id, newSpaceId, 'user_a');
+    store.setActiveUserId('user_a');
+    setSpaceId(newSpaceId);
+    setProfileDone(false);
+  };
+
+  const handleJoinSpace = async (targetSpaceId: string) => {
+    if (!session) return;
+    await saveUserMembership(session.user.id, targetSpaceId, 'user_b');
+    store.setActiveUserId('user_b');
+    setSpaceId(targetSpaceId);
+    setProfileDone(false);
+  };
+
   const handleUnlocked = () => {
     setUnlocked(true);
-    if (localStorage.getItem('dic2nary_profile_done_v1') === '1') {
-      setShowIntro(true);
-    }
   };
 
   const handleProfileOnboardingComplete = (
-    chosenId: 'user_a' | 'user_b',
+    chosenId: UserId,
     patch: Partial<typeof activeUser>
   ) => {
     store.setActiveUserId(chosenId);
     store.updateProfile(chosenId, patch);
+    if (session) {
+      localStorage.setItem(`dic2nary_profile_done_${session.user.id}`, '1');
+    }
     localStorage.setItem('dic2nary_profile_done_v1', '1');
     setProfileDone(true);
     setShowIntro(true);
@@ -147,6 +260,7 @@ export function App() {
     }
     setUnlocked(false);
     setShowIntro(false);
+    setSpaceId(null);
   };
 
   const selectedWord = selectedWordId
@@ -158,8 +272,8 @@ export function App() {
     ? state.placedStickers.filter((s) => s.target === selectedWord.id)
     : [];
 
-  // 1. Cargando sesión inicial
-  if (!authReady) {
+  // 1. Cargando sesión o membresía
+  if (!authReady || membershipLoading) {
     return (
       <div
         className={`flex min-h-[100dvh] items-center justify-center paper-${state.theme.paper}`}
@@ -171,12 +285,13 @@ export function App() {
     );
   }
 
-  // 2. Pantalla de Login (Supabase Auth + Huella / Face ID)
+  // 2. Login (Supabase Auth + Huella / Face ID + banner de invitación si trae ?join=)
   if (isSupabaseConfigured && (!session || !unlocked)) {
     return (
       <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
         <AuthGate
           notebookTitle={state.theme.notebookTitle}
+          inviteTitle={inviteTitle}
           users={state.users}
           hasActiveSession={Boolean(session)}
           sessionEmail={session?.user.email}
@@ -189,7 +304,20 @@ export function App() {
     );
   }
 
-  // 3. Paso 01 y 02: Personalización de perfil + Estética / Personaje favorito
+  // 3. Crear diccionario nuevo o unirse por link (si todavía no pertenece a ninguno)
+  if (isSupabaseConfigured && !spaceId) {
+    return (
+      <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
+        <SpaceLobby
+          userEmail={session?.user.email}
+          onCreateSpace={handleCreateSpace}
+          onJoinSpace={handleJoinSpace}
+        />
+      </div>
+    );
+  }
+
+  // 4. Onboarding: Paso 01 (Perfil) + Paso 02 (Estética y personaje favorito)
   if (!profileDone) {
     return (
       <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
@@ -208,7 +336,7 @@ export function App() {
     <div
       className={`relative flex min-h-[100dvh] flex-col paper-${state.theme.paper} transition-colors`}
     >
-      {/* 3. Animación de bienvenida con sus dos fotos de perfil */}
+      {/* 5. Animación de bienvenida con sus dos fotos de perfil */}
       {showIntro && (
         <WelcomeIntro
           notebookTitle={state.theme.notebookTitle}
@@ -251,7 +379,7 @@ export function App() {
             type="button"
             onClick={() => setCustomizerOpen(true)}
             className="glass-dock pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95"
-            title="Tema, papel, fotos y cuenta"
+            title="Tema, papel, invitación y cuenta"
             aria-label="Personalizar"
           >
             <Palette className="h-4 w-4" />
@@ -264,6 +392,7 @@ export function App() {
         {tab === 'corkboard' && (
           <CorkboardView
             theme={state.theme}
+            spaceId={spaceId}
             users={state.users}
             activeUserId={activeUserId}
             words={state.words}
@@ -385,6 +514,7 @@ export function App() {
         onExportJson={store.exportBackupJson}
         onResetDemo={store.resetDemo}
         authEmail={session?.user.email}
+        spaceId={spaceId}
         biometricSupported={biometricSupported}
         biometricEnabled={biometricEnabled}
         onToggleBiometric={handleToggleBiometric}

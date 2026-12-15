@@ -23,9 +23,13 @@ const STORAGE_KEY = 'dic2nary_state_v1';
 const ACTIVE_USER_KEY = 'dic2nary_active_user_v1';
 const CLIENT_ID = `cli-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-function loadLocalState(): AppState {
+function storageKeyFor(spaceId: string): string {
+  return `${STORAGE_KEY}:${spaceId}`;
+}
+
+function loadLocalState(spaceId: string): AppState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKeyFor(spaceId)) || localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_STATE;
     const parsed = JSON.parse(raw) as AppState;
     if (!parsed.words || !parsed.users || !parsed.theme) return INITIAL_STATE;
@@ -39,14 +43,15 @@ function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function useDic2naryStore() {
-  const [state, setState] = useState<AppState>(loadLocalState);
+export function useDic2naryStore(spaceId: string | null) {
+  const activeSpaceId = spaceId || 'local-demo';
+  const [state, setState] = useState<AppState>(() => loadLocalState(activeSpaceId));
   const [activeUserId, setActiveUserId] = useState<UserId>(() => {
     const saved = localStorage.getItem(ACTIVE_USER_KEY);
     return saved === 'user_b' ? 'user_b' : 'user_a';
   });
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>(
-    isSupabaseConfigured ? 'syncing' : 'local'
+    isSupabaseConfigured && spaceId ? 'syncing' : 'local'
   );
 
   const ignoreNextRemoteSave = useRef(false);
@@ -61,12 +66,12 @@ export function useDic2naryStore() {
   // Persist locally + debounced Supabase sync
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKeyFor(activeSpaceId), JSON.stringify(state));
     } catch {
       // Ignore quota exceeded if user uploads huge local media
     }
 
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !spaceId) return;
     if (ignoreNextRemoteSave.current) {
       ignoreNextRemoteSave.current = false;
       return;
@@ -75,7 +80,7 @@ export function useDic2naryStore() {
     setSyncStatus('syncing');
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
-      void saveRemoteState({ ...state, lastClientId: CLIENT_ID }).then(() =>
+      void saveRemoteState(spaceId, { ...state, lastClientId: CLIENT_ID }).then(() =>
         setSyncStatus('synced')
       );
     }, 650);
@@ -83,27 +88,30 @@ export function useDic2naryStore() {
     return () => {
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     };
-  }, [state]);
+  }, [state, spaceId, activeSpaceId]);
 
-  // Initial fetch & realtime subscription when Supabase is configured
+  // Initial fetch & realtime subscription whenever spaceId changes
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !spaceId) return;
     let mounted = true;
+    setSyncStatus('syncing');
 
-    void fetchRemoteState().then((remote) => {
+    void fetchRemoteState(spaceId).then((remote) => {
       if (!mounted) return;
       if (remote) {
         ignoreNextRemoteSave.current = true;
         setState(remote);
       } else {
-        void saveRemoteState({ ...state, lastClientId: CLIENT_ID });
+        const fresh = { ...INITIAL_STATE, updatedAt: new Date().toISOString(), lastClientId: CLIENT_ID };
+        ignoreNextRemoteSave.current = true;
+        setState(fresh);
+        void saveRemoteState(spaceId, fresh);
       }
       setSyncStatus('synced');
     });
 
-    const unsub = subscribeRemoteState((remote) => {
+    const unsub = subscribeRemoteState(spaceId, (remote) => {
       if (!mounted) return;
-      // Ignorar ecos de nuestra propia pestaña para evitar borrar texto mientras se escribe
       if (remote.lastClientId === CLIENT_ID) return;
       const remoteTs = Date.parse(remote.updatedAt || '');
       if (!Number.isNaN(remoteTs) && remoteTs < lastLocalUpdateRef.current) return;
@@ -117,8 +125,7 @@ export function useDic2naryStore() {
       mounted = false;
       unsub();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [spaceId]);
 
   const updateState = useCallback((updater: (prev: AppState) => AppState) => {
     const now = Date.now();

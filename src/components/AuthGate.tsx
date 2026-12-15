@@ -7,6 +7,7 @@ import { UserAvatar } from './UserAvatar';
 
 interface AuthGateProps {
   notebookTitle: string;
+  inviteTitle?: string | null;
   users: Record<UserId, UserProfile>;
   hasActiveSession: boolean;
   sessionEmail?: string | null;
@@ -18,6 +19,7 @@ interface AuthGateProps {
 
 export const AuthGate: React.FC<AuthGateProps> = ({
   notebookTitle,
+  inviteTitle,
   users,
   hasActiveSession,
   sessionEmail,
@@ -26,7 +28,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   onUnlocked,
   onBiometricEnabledChange,
 }) => {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>(inviteTitle ? 'signup' : 'login');
   const [showPasswordForm, setShowPasswordForm] = useState(!hasActiveSession || !biometricEnabled);
   const [email, setEmail] = useState(sessionEmail ?? '');
   const [password, setPassword] = useState('');
@@ -140,11 +142,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] opacity-50">
-              Espacio privado para dos
-            </p>
+            {inviteTitle ? (
+              <div className="accent-soft-badge mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold">
+                💌 Te invitaron a unirte a “{inviteTitle}”
+              </div>
+            ) : (
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] opacity-50">
+                Espacio privado para dos
+              </p>
+            )}
             <h1 className="font-heading mt-1 text-4xl font-bold tracking-tight">
-              {notebookTitle}
+              {inviteTitle || notebookTitle}
             </h1>
           </div>
         </div>

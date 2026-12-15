@@ -4,14 +4,17 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Check,
   Dice5,
   Plus,
   RefreshCw,
+  Share2,
   Sticker,
   Trash2,
   X,
 } from 'lucide-react';
 import { WEEKLY_PROMPTS } from '../data/themes';
+import { buildInviteUrl } from '../lib/supabase';
 import type {
   PlacedSticker,
   PostIt,
@@ -28,6 +31,7 @@ import { UserAvatar } from './UserAvatar';
 
 interface CorkboardViewProps {
   theme: ThemeConfig;
+  spaceId?: string | null;
   users: Record<UserId, UserProfile>;
   activeUserId: UserId;
   words: WordEntry[];
@@ -68,6 +72,7 @@ const MOOD_EMOJIS = ['☕', '✨', '🔥', '😴', '🤣', '🎧', '🌧️', '�
 
 export const CorkboardView: React.FC<CorkboardViewProps> = ({
   theme,
+  spaceId,
   users,
   activeUserId,
   words,
@@ -90,6 +95,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
 }) => {
   const [step, setStep] = useState(0);
   const [editStickers, setEditStickers] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [moodSheetOpen, setMoodSheetOpen] = useState(false);
   const [noteSheetOpen, setNoteSheetOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -234,8 +240,8 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
               })}
             </div>
 
-            {/* Botón discreto para decorar la portada con stickers */}
-            <div className="relative z-30 flex items-center gap-3">
+            {/* Acciones discretas de portada: decorar con stickers + compartir link */}
+            <div className="relative z-30 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setEditStickers((v) => !v)}
@@ -246,6 +252,34 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
                 <Sticker className="h-4 w-4" />
                 {editStickers ? 'Terminar stickers' : 'Decorar portada'}
               </button>
+
+              {spaceId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = buildInviteUrl(spaceId);
+                    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                      void navigator.share({
+                        title: theme.notebookTitle,
+                        text: `¡Únete a nuestro diccionario compartido “${theme.notebookTitle}”!`,
+                        url,
+                      });
+                    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                      void navigator.clipboard.writeText(url);
+                      setCopiedInvite(true);
+                      window.setTimeout(() => setCopiedInvite(false), 2000);
+                    }
+                  }}
+                  className="subtle-surface inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition active:scale-95"
+                >
+                  {copiedInvite ? (
+                    <Check className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Share2 className="h-4 w-4" />
+                  )}
+                  {copiedInvite ? 'Link copiado' : 'Invitar'}
+                </button>
+              )}
             </div>
 
             {editStickers && (
