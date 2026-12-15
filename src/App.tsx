@@ -24,12 +24,17 @@ import { WordFormModal } from './components/WordFormModal';
 import { INITIAL_STATE } from './data/seed';
 import { FONTS, PALETTES } from './data/themes';
 import { useDic2naryStore } from './hooks/useDic2naryStore';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import {
   disableBiometric,
   isBiometricEnabled,
   isBiometricSupported,
   registerBiometricPasskey,
 } from './lib/biometric';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+} from './lib/notifications';
 import {
   DEFAULT_SPACE_ID,
   fetchSpaceSummary,
@@ -70,12 +75,14 @@ export function App() {
   );
 
   const store = useDic2naryStore(spaceId);
+  const pwa = usePwaInstall();
   const { state, activeUserId, activeUser, otherUser, syncStatus } = store;
 
   const [tab, setTab] = useState<TabId>('corkboard');
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [wordFormOpen, setWordFormOpen] = useState(false);
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
+  const [notifPermission, setNotifPermission] = useState(() => getNotificationPermission());
 
   const [biometricSupported, setBiometricSupported] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(() => isBiometricEnabled());
@@ -114,6 +121,12 @@ export function App() {
     }
     root.style.setProperty('--font-heading', font.heading);
     root.style.setProperty('--font-body', font.body);
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      const bg = ct ? ct.bgPage : (PALETTES[state.theme.palette] ?? PALETTES.cream).vars['--bg-page'];
+      metaTheme.setAttribute('content', bg);
+    }
   }, [state.theme.palette, state.theme.font, state.theme.characterTheme]);
 
   useEffect(() => {
@@ -322,7 +335,15 @@ export function App() {
   if (!profileDone) {
     return (
       <div className={`relative min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
-        <CharacterStage theme={state.theme.characterTheme} partnerName={otherUser.name} />
+        <CharacterStage
+          theme={state.theme.characterTheme}
+          mascot={state.mascot}
+          users={state.users}
+          activeUserId={activeUserId}
+          onPet={store.petMascot}
+          onFeed={store.feedMascot}
+          onSendMessage={store.sendMascotMessage}
+        />
         <div className="relative z-10">
           <ProfileOnboarding
             users={state.users}
@@ -340,8 +361,16 @@ export function App() {
     <div
       className={`relative flex min-h-[100dvh] flex-col paper-${state.theme.paper} transition-colors`}
     >
-      {/* Escenario vivo del personaje elegido (fondo atmosférico + mascota animada) */}
-      <CharacterStage theme={state.theme.characterTheme} partnerName={otherUser.name} />
+      {/* Escenario vivo del personaje elegido (fondo atmosférico + mascota Tamagotchi) */}
+      <CharacterStage
+        theme={state.theme.characterTheme}
+        mascot={state.mascot}
+        users={state.users}
+        activeUserId={activeUserId}
+        onPet={store.petMascot}
+        onFeed={store.feedMascot}
+        onSendMessage={store.sendMascotMessage}
+      />
 
       {/* 5. Animación de bienvenida con sus dos fotos de perfil */}
       {showIntro && (
@@ -526,6 +555,15 @@ export function App() {
         biometricEnabled={biometricEnabled}
         onToggleBiometric={handleToggleBiometric}
         onSignOut={handleSignOut}
+        canNativeInstall={pwa.canNativeInstall}
+        isPwaInstalled={pwa.isInstalled}
+        isIos={pwa.isIos}
+        onInstallPwa={pwa.promptInstall}
+        notifPermission={notifPermission}
+        onRequestNotifications={async () => {
+          const perm = await requestNotificationPermission();
+          setNotifPermission(perm);
+        }}
       />
 
       <WordFormModal

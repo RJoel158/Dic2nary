@@ -418,6 +418,61 @@ export function useDic2naryStore(spaceId: string | null) {
     [updateState]
   );
 
+  const petMascot = useCallback(() => {
+    updateState((prev) => {
+      const cur = prev.mascot ?? { happiness: 80, energy: 75 };
+      return {
+        ...prev,
+        mascot: {
+          ...cur,
+          happiness: Math.min(100, cur.happiness + 12),
+          lastActionText: 'recibió cariñitos 💖',
+          lastActionBy: activeUserId,
+        },
+      };
+    });
+  }, [activeUserId, updateState]);
+
+  const feedMascot = useCallback(() => {
+    updateState((prev) => {
+      const cur = prev.mascot ?? { happiness: 80, energy: 75 };
+      return {
+        ...prev,
+        mascot: {
+          ...cur,
+          energy: Math.min(100, cur.energy + 15),
+          happiness: Math.min(100, cur.happiness + 5),
+          lastActionText: 'comió un snack 🍓',
+          lastActionBy: activeUserId,
+        },
+      };
+    });
+  }, [activeUserId, updateState]);
+
+  const sendMascotMessage = useCallback(
+    (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      updateState((prev) => {
+        const cur = prev.mascot ?? { happiness: 80, energy: 75 };
+        return {
+          ...prev,
+          mascot: {
+            ...cur,
+            happiness: Math.min(100, cur.happiness + 8),
+            lastMessage: {
+              id: uid('msg'),
+              from: activeUserId,
+              text: trimmed,
+              createdAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
+    },
+    [activeUserId, updateState]
+  );
+
   const nextWeeklyPrompt = useCallback(() => {
     updateState((prev) => ({
       ...prev,
@@ -461,6 +516,9 @@ export function useDic2naryStore(spaceId: string | null) {
     addPostIt,
     deletePostIt,
     setDoodle,
+    petMascot,
+    feedMascot,
+    sendMascotMessage,
     nextWeeklyPrompt,
     exportBackupJson,
     resetDemo,

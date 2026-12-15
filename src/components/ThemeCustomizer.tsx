@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Bell,
   Camera,
   Check,
   Copy,
@@ -9,6 +10,7 @@ import {
   Palette,
   RotateCcw,
   Share2,
+  Smartphone,
   Sparkles,
   Type,
   User,
@@ -35,6 +37,12 @@ interface ThemeCustomizerProps {
   biometricEnabled: boolean;
   onToggleBiometric: () => Promise<void>;
   onSignOut: () => Promise<void>;
+  canNativeInstall: boolean;
+  isPwaInstalled: boolean;
+  isIos: boolean;
+  onInstallPwa: () => Promise<boolean>;
+  notifPermission: NotificationPermission | 'unsupported';
+  onRequestNotifications: () => Promise<void>;
 }
 
 type CustomizerTab = 'style' | 'profiles' | 'data';
@@ -54,6 +62,12 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   biometricEnabled,
   onToggleBiometric,
   onSignOut,
+  canNativeInstall,
+  isPwaInstalled,
+  isIos,
+  onInstallPwa,
+  notifPermission,
+  onRequestNotifications,
 }) => {
   const [section, setSection] = useState<CustomizerTab>('style');
   const [copiedInvite, setCopiedInvite] = useState(false);
@@ -375,6 +389,52 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                   <span className="opacity-60">Sesión activa:</span>
                   <div className="mt-0.5 font-semibold">{authEmail}</div>
                 </div>
+              )}
+
+              {/* Instalar como app PWA en el teléfono + Notificaciones del Tamagotchi */}
+              {!isPwaInstalled && (
+                <div className="subtle-surface space-y-2 rounded-2xl p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <Smartphone className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                    Instalar Dic2nary en tu teléfono
+                  </div>
+                  {canNativeInstall ? (
+                    <button
+                      type="button"
+                      onClick={() => void onInstallPwa()}
+                      className="accent-btn inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold"
+                    >
+                      <Smartphone className="h-4 w-4" />
+                      Descargar / Instalar app
+                    </button>
+                  ) : isIos ? (
+                    <p className="text-[11px] leading-relaxed opacity-75">
+                      En Safari toca el botón <strong>Compartir</strong> y luego{' '}
+                      <strong>“Añadir a pantalla de inicio”</strong> para tener el ícono en tu iPhone.
+                    </p>
+                  ) : (
+                    <p className="text-[11px] leading-relaxed opacity-75">
+                      Abre el menú de tu navegador (⋮) y toca <strong>“Instalar aplicación”</strong> o{' '}
+                      <strong>“Añadir a pantalla principal”</strong>.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {notifPermission !== 'unsupported' && (
+                <button
+                  type="button"
+                  disabled={notifPermission === 'granted'}
+                  onClick={() => void onRequestNotifications()}
+                  className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-semibold transition ${
+                    notifPermission === 'granted' ? 'accent-soft-badge' : 'subtle-surface hover:brightness-95'
+                  }`}
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifPermission === 'granted'
+                    ? 'Notificaciones del Tamagotchi activas ✓'
+                    : 'Activar notificaciones del Tamagotchi'}
+                </button>
               )}
 
               {biometricSupported && (

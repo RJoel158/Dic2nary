@@ -125,6 +125,21 @@ export interface ThemeConfig {
   characterTheme?: CharacterTheme;
 }
 
+export interface MascotMessage {
+  id: string;
+  from: UserId;
+  text: string;
+  createdAt: string;
+}
+
+export interface MascotState {
+  happiness: number; // 0..100
+  energy: number; // 0..100
+  lastActionText?: string;
+  lastActionBy?: UserId;
+  lastMessage?: MascotMessage;
+}
+
 export interface AppState {
   users: Record<UserId, UserProfile>;
   theme: ThemeConfig;
@@ -133,6 +148,7 @@ export interface AppState {
   placedStickers: PlacedSticker[];
   postIts: PostIt[];
   doodleDataUrl?: string;
+  mascot?: MascotState;
   weeklyPromptIndex: number;
   updatedAt: string;
   lastClientId?: string;
