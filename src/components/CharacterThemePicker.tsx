@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Moon, Search, Sparkles, Sun, X } from 'lucide-react';
+import { Moon, Search, Sun, X } from 'lucide-react';
 import {
   buildCharacterTheme,
+  ICONIC_CHARACTER_THEMES,
   searchCharacters,
   type CharacterResult,
+  type CharacterSource,
 } from '../lib/characterThemes';
 import type { CharacterTheme } from '../types';
 
@@ -12,20 +14,11 @@ interface CharacterThemePickerProps {
   onSelect: (theme?: CharacterTheme) => void;
 }
 
-const QUICK_SUGGESTIONS: { label: string; source: 'anime' | 'pokemon' }[] = [
-  { label: 'Gojo', source: 'anime' },
-  { label: 'Totoro', source: 'anime' },
-  { label: 'Luffy', source: 'anime' },
-  { label: 'Pikachu', source: 'pokemon' },
-  { label: 'Gengar', source: 'pokemon' },
-  { label: 'Eevee', source: 'pokemon' },
-];
-
 export const CharacterThemePicker: React.FC<CharacterThemePickerProps> = ({
   current,
   onSelect,
 }) => {
-  const [source, setSource] = useState<'anime' | 'pokemon'>(current?.source ?? 'anime');
+  const [source, setSource] = useState<CharacterSource>('cartoon');
   const [query, setQuery] = useState('');
   const [darkMode, setDarkMode] = useState(false);
   const [results, setResults] = useState<CharacterResult[]>([]);
@@ -33,7 +26,7 @@ export const CharacterThemePicker: React.FC<CharacterThemePickerProps> = ({
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [emptyMsg, setEmptyMsg] = useState<string | null>(null);
 
-  const runSearch = async (term: string, src: 'anime' | 'pokemon') => {
+  const runSearch = async (term: string, src: CharacterSource) => {
     if (!term.trim()) return;
     setLoading(true);
     setEmptyMsg(null);
@@ -43,12 +36,12 @@ export const CharacterThemePicker: React.FC<CharacterThemePickerProps> = ({
       if (list.length === 0) {
         setEmptyMsg(
           src === 'pokemon'
-            ? 'No encontramos ese Pokémon. Prueba el nombre exacto (ej. pikachu, eevee, gengar).'
-            : 'No encontramos personajes con ese nombre. Prueba en inglés o japonés.'
+            ? 'No encontramos ese Pokémon. Prueba el nombre exacto (ej. gengar, eevee, jigglypuff).'
+            : 'No encontramos resultados con imagen. Prueba otro nombre (ej. Snoopy, Hello Kitty, Garfield, Totoro).'
         );
       }
     } catch {
-      setEmptyMsg('No se pudo conectar al catálogo de personajes ahora mismo.');
+      setEmptyMsg('No se pudo conectar al catálogo ahora mismo. Intenta de nuevo.');
     } finally {
       setLoading(false);
     }
@@ -65,19 +58,25 @@ export const CharacterThemePicker: React.FC<CharacterThemePickerProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Tema de personaje activo */}
+    <div className="space-y-4">
+      {/* Tema activo actual */}
       {current && (
         <div className="subtle-surface flex items-center justify-between gap-3 rounded-2xl p-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src={current.imageUrl}
-              alt={current.name}
-              className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-xs"
-            />
+            {current.imageUrl ? (
+              <img
+                src={current.imageUrl}
+                alt={current.name}
+                className="h-10 w-10 shrink-0 rounded-xl bg-white/80 object-cover shadow-xs"
+              />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80 text-xl">
+                {current.badgeEmoji || '✨'}
+              </span>
+            )}
             <div className="min-w-0">
               <p className="truncate text-xs font-bold">{current.name}</p>
-              <p className="text-[11px] opacity-65">Tema generado automáticamente</p>
+              <p className="text-[11px] opacity-65">Tema activo en todo el cuaderno</p>
             </div>
           </div>
           <button
@@ -91,128 +90,147 @@ export const CharacterThemePicker: React.FC<CharacterThemePickerProps> = ({
         </div>
       )}
 
-      {/* Selector de fuente + claro/oscuro */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="subtle-surface inline-flex rounded-full p-0.5 text-[11px] font-semibold">
-          <button
-            type="button"
-            onClick={() => {
-              setSource('anime');
-              setResults([]);
-              setEmptyMsg(null);
-            }}
-            className={`rounded-full px-3 py-1 transition ${
-              source === 'anime' ? 'accent-btn' : 'opacity-70'
-            }`}
-          >
-            Anime / Manga
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSource('pokemon');
-              setResults([]);
-              setEmptyMsg(null);
-            }}
-            className={`rounded-full px-3 py-1 transition ${
-              source === 'pokemon' ? 'accent-btn' : 'opacity-70'
-            }`}
-          >
-            Pokémon
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setDarkMode((d) => !d)}
-          className="subtle-surface inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold"
-          title="Generar paleta clara u oscura"
-        >
-          {darkMode ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-          {darkMode ? 'Oscuro' : 'Claro'}
-        </button>
-      </div>
-
-      {/* Buscador */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void runSearch(query, source);
-              }
-            }}
-            placeholder={
-              source === 'anime' ? 'Busca: Gojo, Luffy, Totoro...' : 'Busca: Pikachu, Gengar...'
-            }
-            className="w-full rounded-full border border-black/15 bg-transparent py-2 pr-3 pl-8 text-xs outline-none focus:border-amber-600"
-          />
-        </div>
-        <button
-          type="button"
-          disabled={loading || !query.trim()}
-          onClick={() => void runSearch(query, source)}
-          className="accent-btn rounded-full px-4 text-xs font-semibold disabled:opacity-45"
-        >
-          {loading ? '...' : 'Buscar'}
-        </button>
-      </div>
-
-      {/* Sugerencias rápidas de 1 toque */}
-      {results.length === 0 && !loading && (
-        <div className="flex flex-wrap gap-1.5">
-          {QUICK_SUGGESTIONS.filter((s) => s.source === source).map((s) => (
+      {/* Galería instantánea de personajes populares (1 toque) */}
+      <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {ICONIC_CHARACTER_THEMES.map((preset) => {
+          const active = current?.id === preset.id;
+          return (
             <button
-              key={s.label}
+              key={preset.id}
               type="button"
-              onClick={() => {
-                setQuery(s.label);
-                void runSearch(s.label, s.source);
+              onClick={() => onSelect(preset)}
+              style={{
+                backgroundColor: preset.bgCard,
+                color: preset.textMain,
+                borderColor: active ? preset.accent : preset.borderColor,
               }}
-              className="subtle-surface inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold opacity-80 hover:opacity-100"
-            >
-              <Sparkles className="h-3 w-3" />
-              {s.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {emptyMsg && <p className="text-xs opacity-65">{emptyMsg}</p>}
-
-      {/* Resultados visuales */}
-      {results.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {results.map((char) => (
-            <button
-              key={char.id}
-              type="button"
-              disabled={applyingId === char.id}
-              onClick={() => void handleApply(char)}
-              className={`subtle-surface flex items-center gap-2 rounded-2xl p-2 text-left transition hover:brightness-95 active:scale-95 ${
-                current?.id === char.id ? 'ring-2 ring-amber-500' : ''
+              className={`flex shrink-0 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left transition active:scale-95 ${
+                active ? 'shadow-md scale-[1.02]' : 'opacity-90 hover:opacity-100'
               }`}
             >
-              <img
-                src={char.imageUrl}
-                alt={char.name}
-                className="h-10 w-10 shrink-0 rounded-xl object-cover bg-white/60"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold">{char.name}</p>
-                <p className="truncate text-[10px] opacity-60">
-                  {applyingId === char.id ? 'Aplicando...' : char.subtitle || 'Aplicar tema'}
-                </p>
+              {preset.imageUrl ? (
+                <img
+                  src={preset.imageUrl}
+                  alt={preset.name}
+                  className="h-7 w-7 rounded-full bg-white object-contain p-0.5"
+                />
+              ) : (
+                <span className="text-lg leading-none">{preset.badgeEmoji}</span>
+              )}
+              <div>
+                <div className="text-xs font-bold leading-tight">{preset.name}</div>
+                <span
+                  style={{ backgroundColor: preset.accent }}
+                  className="mt-0.5 block h-1.5 w-6 rounded-full"
+                />
               </div>
             </button>
-          ))}
+          );
+        })}
+      </div>
+
+      {/* Buscador universal en vivo (Caricaturas / Anime / Pokémon) */}
+      <div className="space-y-2.5 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="subtle-surface inline-flex rounded-full p-0.5 text-[11px] font-semibold">
+            {(
+              [
+                { id: 'cartoon', label: 'Caricaturas / Series' },
+                { id: 'anime', label: 'Anime' },
+                { id: 'pokemon', label: 'Pokémon' },
+              ] as { id: CharacterSource; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setSource(tab.id);
+                  setResults([]);
+                  setEmptyMsg(null);
+                }}
+                className={`rounded-full px-2.5 py-1 transition ${
+                  source === tab.id ? 'accent-btn' : 'opacity-70'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDarkMode((d) => !d)}
+            className="subtle-surface inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+            title="Generar paleta clara u oscura"
+          >
+            {darkMode ? <Moon className="h-3 w-3" /> : <Sun className="h-3 w-3" />}
+            {darkMode ? 'Oscuro' : 'Claro'}
+          </button>
         </div>
-      )}
+
+        <div className="flex gap-2">
+          <div className="subtle-surface relative flex-1 rounded-full">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void runSearch(query, source);
+                }
+              }}
+              placeholder={
+                source === 'cartoon'
+                  ? 'Busca: Snoopy, Hello Kitty, Garfield, Stitch...'
+                  : source === 'anime'
+                    ? 'Busca: Gojo, Totoro, Sailor Moon, Luffy...'
+                    : 'Busca: Gengar, Eevee, Jigglypuff...'
+              }
+              className="h-10 w-full rounded-full bg-transparent pr-3 pl-9 text-xs outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={loading || !query.trim()}
+            onClick={() => void runSearch(query, source)}
+            className="accent-btn h-10 rounded-full px-4 text-xs font-semibold disabled:opacity-45"
+          >
+            {loading ? '...' : 'Buscar'}
+          </button>
+        </div>
+
+        {emptyMsg && <p className="text-xs opacity-65">{emptyMsg}</p>}
+
+        {results.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            {results.map((char) => (
+              <button
+                key={char.id}
+                type="button"
+                disabled={applyingId === char.id}
+                onClick={() => void handleApply(char)}
+                className={`subtle-surface flex items-center gap-2 rounded-2xl p-2 text-left transition hover:brightness-95 active:scale-95 ${
+                  current?.id === char.id ? 'ring-2 ring-amber-500' : ''
+                }`}
+              >
+                <img
+                  src={char.imageUrl}
+                  alt={char.name}
+                  className="h-10 w-10 shrink-0 rounded-xl bg-white/80 object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold">{char.name}</p>
+                  <p className="truncate text-[10px] opacity-60">
+                    {applyingId === char.id ? 'Aplicando...' : char.subtitle || 'Aplicar tema'}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

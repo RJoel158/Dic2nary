@@ -1,45 +1,225 @@
 import type { CharacterTheme } from '../types';
 
+export type CharacterSource = 'cartoon' | 'anime' | 'pokemon';
+
 export interface CharacterResult {
   id: string;
   name: string;
   subtitle?: string;
-  source: 'anime' | 'pokemon';
+  source: CharacterSource;
   imageUrl: string;
 }
 
+// Colección instantánea de personajes icónicos (1 toque, cero espera, colores fieles)
+export const ICONIC_CHARACTER_THEMES: CharacterTheme[] = [
+  {
+    id: 'preset-snoopy',
+    name: 'Snoopy',
+    source: 'preset',
+    badgeEmoji: '🐶',
+    imageUrl:
+      'https://upload.wikimedia.org/wikipedia/en/5/53/Snoopy_Peanuts.png',
+    bgPage: '#fbf7ee',
+    bgCard: '#ffffff',
+    bgSubtle: '#f3ebd8',
+    textMain: '#1f1d1a',
+    textMuted: '#635c51',
+    accent: '#d93829',
+    accentSoft: '#fde4e1',
+    borderColor: '#e4d8be',
+  },
+  {
+    id: 'preset-hellokitty',
+    name: 'Hello Kitty',
+    source: 'preset',
+    badgeEmoji: '🎀',
+    imageUrl:
+      'https://upload.wikimedia.org/wikipedia/en/0/05/Hello_kitty_character_portrait.png',
+    bgPage: '#fff1f5',
+    bgCard: '#ffffff',
+    bgSubtle: '#ffe0ea',
+    textMain: '#381523',
+    textMuted: '#8a4c65',
+    accent: '#e11d48',
+    accentSoft: '#ffe4ec',
+    borderColor: '#f8c5d6',
+  },
+  {
+    id: 'preset-kuromi',
+    name: 'Kuromi',
+    source: 'preset',
+    badgeEmoji: '🖤',
+    bgPage: '#191426',
+    bgCard: '#241d36',
+    bgSubtle: '#2f2647',
+    textMain: '#f8f4ff',
+    textMuted: '#b7a9d4',
+    accent: '#f472b6',
+    accentSoft: '#41213d',
+    borderColor: '#3f335c',
+  },
+  {
+    id: 'preset-cinnamoroll',
+    name: 'Cinnamoroll',
+    source: 'preset',
+    badgeEmoji: '☁️',
+    bgPage: '#eef7ff',
+    bgCard: '#ffffff',
+    bgSubtle: '#dceeff',
+    textMain: '#172b42',
+    textMuted: '#537294',
+    accent: '#3b82f6',
+    accentSoft: '#dbeafe',
+    borderColor: '#c3dffb',
+  },
+  {
+    id: 'preset-totoro',
+    name: 'Totoro',
+    source: 'preset',
+    badgeEmoji: '🌿',
+    bgPage: '#eef3eb',
+    bgCard: '#fbfdf9',
+    bgSubtle: '#dfe9da',
+    textMain: '#222b23',
+    textMuted: '#566959',
+    accent: '#3f7d58',
+    accentSoft: '#d8f0e1',
+    borderColor: '#cad9c4',
+  },
+  {
+    id: 'preset-stitch',
+    name: 'Stitch',
+    source: 'preset',
+    badgeEmoji: '🌺',
+    bgPage: '#edf4ff',
+    bgCard: '#ffffff',
+    bgSubtle: '#d8e7ff',
+    textMain: '#152544',
+    textMuted: '#4c6594',
+    accent: '#2563eb',
+    accentSoft: '#dbeafe',
+    borderColor: '#bfd4fb',
+  },
+  {
+    id: 'preset-kirby',
+    name: 'Kirby',
+    source: 'preset',
+    badgeEmoji: '⭐',
+    bgPage: '#fff0f6',
+    bgCard: '#fffcfe',
+    bgSubtle: '#ffdce9',
+    textMain: '#3b152a',
+    textMuted: '#8a4c6e',
+    accent: '#ec4899',
+    accentSoft: '#fce7f3',
+    borderColor: '#f8c3d9',
+  },
+  {
+    id: 'preset-pikachu',
+    name: 'Pikachu',
+    source: 'preset',
+    badgeEmoji: '⚡',
+    imageUrl:
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png',
+    bgPage: '#fef9e3',
+    bgCard: '#fffef7',
+    bgSubtle: '#fdefbe',
+    textMain: '#2e2208',
+    textMuted: '#7a6121',
+    accent: '#d97706',
+    accentSoft: '#fef3c7',
+    borderColor: '#f3dc8a',
+  },
+];
+
 export async function searchCharacters(
   query: string,
-  source: 'anime' | 'pokemon'
+  source: CharacterSource
 ): Promise<CharacterResult[]> {
   const q = query.trim();
   if (!q) return [];
 
-  if (source === 'anime') {
-    const res = await fetch(
-      `https://api.jikan.moe/v4/characters?q=${encodeURIComponent(q)}&limit=8&order_by=favorites&sort=desc`
-    );
+  // 1. Caricaturas, Sanrio, Disney, Series, Cine (Wikipedia con pilicense=any y CORS origin=*)
+  if (source === 'cartoon') {
+    const url =
+      `https://en.wikipedia.org/w/api.php?action=query&generator=search` +
+      `&gsrsearch=${encodeURIComponent(q)}&gsrlimit=8` +
+      `&prop=pageimages|description&piprop=thumbnail&pilicense=any&pithumbsize=240` +
+      `&format=json&origin=*`;
+    const res = await fetch(url);
     if (!res.ok) return [];
     const json = (await res.json()) as {
-      data?: Array<{
-        mal_id: number;
-        name: string;
-        nicknames?: string[];
-        images?: { jpg?: { image_url?: string } };
-      }>;
+      query?: {
+        pages?: Record<
+          string,
+          {
+            pageid: number;
+            title: string;
+            description?: string;
+            thumbnail?: { source?: string };
+          }
+        >;
+      };
     };
-    return (json.data ?? [])
-      .filter((c) => Boolean(c.images?.jpg?.image_url))
-      .map((c) => ({
-        id: `anime-${c.mal_id}`,
-        name: c.name,
-        subtitle: c.nicknames?.[0],
-        source: 'anime' as const,
-        imageUrl: c.images!.jpg!.image_url!,
+    const pages = Object.values(json.query?.pages ?? {});
+    return pages
+      .filter((p) => Boolean(p.thumbnail?.source))
+      .slice(0, 6)
+      .map((p) => ({
+        id: `wiki-${p.pageid}`,
+        name: p.title,
+        subtitle: p.description,
+        source: 'cartoon' as const,
+        imageUrl: p.thumbnail!.source!,
       }));
   }
 
-  // Pokémon via PokeAPI (búsqueda directa por nombre o prefijo común)
+  // 2. Anime y Manga via AniList GraphQL (rápido, sin rate limit agresivo, alta resolución)
+  if (source === 'anime') {
+    const res = await fetch('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        query: `query ($search: String) {
+          Page(perPage: 6) {
+            characters(search: $search, sort: FAVOURITES_DESC) {
+              id
+              name { full }
+              image { large medium }
+              media(perPage: 1, sort: POPULARITY_DESC) {
+                nodes { title { romaji } }
+              }
+            }
+          }
+        }`,
+        variables: { search: q },
+      }),
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      data?: {
+        Page?: {
+          characters?: Array<{
+            id: number;
+            name: { full: string };
+            image?: { large?: string; medium?: string };
+            media?: { nodes?: Array<{ title?: { romaji?: string } }> };
+          }>;
+        };
+      };
+    };
+    return (json.data?.Page?.characters ?? [])
+      .filter((c) => Boolean(c.image?.medium || c.image?.large))
+      .map((c) => ({
+        id: `anilist-${c.id}`,
+        name: c.name.full,
+        subtitle: c.media?.nodes?.[0]?.title?.romaji,
+        source: 'anime' as const,
+        imageUrl: c.image!.medium || c.image!.large!,
+      }));
+  }
+
+  // 3. Pokémon via PokeAPI
   const slug = q.toLowerCase().replace(/[^a-z0-9-]/g, '');
   if (!slug) return [];
   const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(slug)}`);
@@ -70,7 +250,6 @@ export async function searchCharacters(
   ];
 }
 
-// Convierte HSL a hex para generar paletas armoniosas y legibles
 function hslToHex(h: number, s: number, l: number): string {
   const sNorm = s / 100;
   const lNorm = l / 100;
@@ -152,7 +331,6 @@ async function extractDominantHue(imageUrl: string, fallbackName: string): Promi
         }
         resolve(bestHue);
       } catch {
-        // Si el servidor de imagen no expone CORS para canvas, usamos un hue determinístico por personaje
         resolve(hashHue(fallbackName));
       }
     };

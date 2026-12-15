@@ -96,8 +96,9 @@ export type FontId = 'editorial' | 'handwritten' | 'modern' | 'retro';
 export interface CharacterTheme {
   id: string;
   name: string;
-  source: 'anime' | 'pokemon';
-  imageUrl: string;
+  source: 'preset' | 'cartoon' | 'anime' | 'pokemon';
+  imageUrl?: string;
+  badgeEmoji?: string;
   accent: string;
   bgPage: string;
   bgCard: string;

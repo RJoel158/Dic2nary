@@ -174,11 +174,17 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
             <div className="space-y-3">
               {theme.characterTheme && (
                 <div className="inline-flex items-center gap-2 rounded-full subtle-surface py-1 pr-3 pl-1">
-                  <img
-                    src={theme.characterTheme.imageUrl}
-                    alt={theme.characterTheme.name}
-                    className="h-6 w-6 rounded-full object-cover"
-                  />
+                  {theme.characterTheme.imageUrl ? (
+                    <img
+                      src={theme.characterTheme.imageUrl}
+                      alt={theme.characterTheme.name}
+                      className="h-6 w-6 rounded-full bg-white/80 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-xs">
+                      {theme.characterTheme.badgeEmoji || '✨'}
+                    </span>
+                  )}
                   <span className="text-[11px] font-semibold opacity-80">
                     Tema: {theme.characterTheme.name}
                   </span>
