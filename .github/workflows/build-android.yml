@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -47,9 +50,22 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Prepare direct APK file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Dic2nary.apk
+
+      - name: Publish APK to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Dic2nary Android (Última versión)
+          body: |
+            Descarga directa de **Dic2nary.apk** (incluye la app completa + el Widget nativo **Dic2nary Tamagotchi** para pantalla de inicio).
+          files: Dic2nary.apk
+          make_latest: true
+
       - name: Upload Dic2nary APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Dic2nary-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Dic2nary.apk
           retention-days: 30
