@@ -1,0 +1,71 @@
+name: Build Dic2nary Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web assets with Supabase config
+        env:
+          VITE_SUPABASE_URL: https://uwajaujgbipyiybnknwt.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_KEW6a6-INmH4Pg4WWGSg-g_Y1onoHpC
+          VITE_SPACE_ID: nuestro-dic2nary
+        run: pnpm build
+
+      - name: Sync Capacitor Android project
+        run: pnpm exec cap sync android
+
+      - name: Build Android Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare direct APK file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Dic2nary.apk
+
+      - name: Publish APK to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Dic2nary Android (Última versión)
+          body: |
+            Descarga directa de **Dic2nary.apk** (incluye la app completa + el Widget nativo **Dic2nary Tamagotchi** para pantalla de inicio).
+          files: Dic2nary.apk
+          make_latest: true
+
+      - name: Upload Dic2nary APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dic2nary-Android-APK
+          path: Dic2nary.apk
+          retention-days: 30

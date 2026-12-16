@@ -1,0 +1,304 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f6efe4;
+  --bg-card: #fffdf8;
+  --bg-subtle: #efe5d6;
+  --text-main: #2c221e;
+  --text-muted: #6f5e53;
+  --accent: #c2410c;
+  --accent-soft: #ffedd5;
+  --border-color: #e2d4c0;
+  --font-heading: 'Fraunces', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  min-height: 100dvh;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Texturas de cuaderno a pantalla completa */
+.paper-plain {
+  background-color: var(--bg-page);
+}
+
+.paper-dots {
+  background-color: var(--bg-page);
+  background-image: radial-gradient(color-mix(in srgb, var(--text-muted) 22%, transparent) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+.paper-grid {
+  background-color: var(--bg-page);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border-color) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border-color) 55%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.paper-lined {
+  background-color: var(--bg-page);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 33px,
+    color-mix(in srgb, var(--border-color) 65%, transparent) 33px,
+    color-mix(in srgb, var(--border-color) 65%, transparent) 34px
+  );
+}
+
+.paper-cork {
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--accent) 11%, transparent) 1.5px, transparent 1.5px),
+    radial-gradient(color-mix(in srgb, var(--text-muted) 14%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px, 13px 13px;
+  background-position: 0 0, 7px 9px;
+}
+
+/* Superficies suaves solo para sheets y controles flotantes */
+.card-surface {
+  background-color: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
+  color: var(--text-main);
+}
+
+.subtle-surface {
+  background-color: color-mix(in srgb, var(--bg-subtle) 80%, transparent);
+  color: var(--text-main);
+}
+
+.glass-dock {
+  background-color: color-mix(in srgb, var(--bg-card) 82%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+.ink-divider {
+  border-color: color-mix(in srgb, var(--text-muted) 18%, transparent);
+}
+
+.accent-btn {
+  background-color: var(--accent);
+  color: #ffffff;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.accent-btn:hover {
+  filter: brightness(1.06);
+}
+
+.accent-btn:active {
+  transform: scale(0.96);
+}
+
+.accent-soft-badge {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Sticker efecto vinilo */
+.sticker-cutout {
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.16));
+  user-select: none;
+  touch-action: none;
+}
+
+.sticker-image-cutout {
+  border: 3px solid #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+/* Transiciones fluidas tipo paso de página */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Animación de entrada con las 2 fotos de perfil */
+@keyframes avatar-meet-left {
+  0% {
+    opacity: 0;
+    transform: translateX(-56px) scale(0.75) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateX(4px) scale(1.06) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotate(-5deg);
+  }
+}
+
+@keyframes avatar-meet-right {
+  0% {
+    opacity: 0;
+    transform: translateX(56px) scale(0.75) rotate(14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateX(-4px) scale(1.06) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotate(5deg);
+  }
+}
+
+@keyframes sparkle-pop {
+  0%, 45% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-25deg);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.2) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes intro-fade-up {
+  0%, 25% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.intro-avatar-left {
+  animation: avatar-meet-left 760ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.intro-avatar-right {
+  animation: avatar-meet-right 760ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.intro-sparkle {
+  animation: sparkle-pop 900ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.intro-text {
+  animation: intro-fade-up 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-float-slow {
+  animation: gentle-float 4.2s ease-in-out infinite;
+}
+
+@keyframes mascot-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+
+@keyframes mascot-hop {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  35% {
+    transform: translateY(-18px) scale(1.12) rotate(-6deg);
+  }
+  70% {
+    transform: translateY(2px) scale(0.95) rotate(4deg);
+  }
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-mascot-bob {
+  animation: mascot-bob 3.2s ease-in-out infinite;
+}
+
+.animate-mascot-hop {
+  animation: mascot-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-sheet-up,
+  .intro-avatar-left,
+  .intro-avatar-right,
+  .intro-sparkle,
+  .intro-text,
+  .animate-float-slow,
+  .animate-mascot-bob,
+  .animate-mascot-hop {
+    animation: none;
+  }
+}
