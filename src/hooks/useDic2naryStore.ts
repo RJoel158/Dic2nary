@@ -53,6 +53,7 @@ export function useDic2naryStore(spaceId: string | null) {
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>(
     isSupabaseConfigured && spaceId ? 'syncing' : 'local'
   );
+  const [spaceLoaded, setSpaceLoaded] = useState<boolean>(!isSupabaseConfigured || !spaceId);
 
   const ignoreNextRemoteSave = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
@@ -92,8 +93,12 @@ export function useDic2naryStore(spaceId: string | null) {
 
   // Initial fetch & realtime subscription whenever spaceId changes
   useEffect(() => {
-    if (!isSupabaseConfigured || !spaceId) return;
+    if (!isSupabaseConfigured || !spaceId) {
+      setSpaceLoaded(true);
+      return;
+    }
     let mounted = true;
+    setSpaceLoaded(false);
     setSyncStatus('syncing');
 
     void fetchRemoteState(spaceId).then((remote) => {
@@ -108,6 +113,7 @@ export function useDic2naryStore(spaceId: string | null) {
         void saveRemoteState(spaceId, fresh);
       }
       setSyncStatus('synced');
+      setSpaceLoaded(true);
     });
 
     const unsub = subscribeRemoteState(spaceId, (remote) => {
@@ -517,6 +523,7 @@ export function useDic2naryStore(spaceId: string | null) {
     otherUser: state.users[activeUserId === 'user_a' ? 'user_b' : 'user_a'],
     setActiveUserId,
     syncStatus,
+    spaceLoaded,
     updateProfile,
     updateTheme,
     addWord,

@@ -293,8 +293,8 @@ export function App() {
     ? state.placedStickers.filter((s) => s.target === selectedWord.id)
     : [];
 
-  // 1. Cargando sesión o membresía
-  if (!authReady || membershipLoading) {
+  // 1. Cargando sesión, membresía o datos remotos del diccionario
+  if (!authReady || membershipLoading || (isSupabaseConfigured && spaceId && !store.spaceLoaded)) {
     return (
       <div
         className={`flex min-h-[100dvh] items-center justify-center paper-${state.theme.paper}`}
@@ -356,7 +356,9 @@ export function App() {
             users={state.users}
             initialUserId={activeUserId}
             theme={state.theme}
+            pet={state.mascot?.pet}
             onUpdateTheme={store.updateTheme}
+            onSetPet={store.setTamagotchiPet}
             onComplete={handleProfileOnboardingComplete}
           />
         </div>
@@ -431,7 +433,7 @@ export function App() {
       </div>
 
       {/* Lienzo principal */}
-      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-18 pb-28 sm:px-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-18 pb-36 sm:px-8">
         {tab === 'corkboard' && (
           <CorkboardView
             theme={state.theme}

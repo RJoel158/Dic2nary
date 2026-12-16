@@ -2,15 +2,18 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Camera, Sparkles } from 'lucide-react';
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
 import { uploadMediaFile } from '../lib/supabase';
-import type { PaletteId, ThemeConfig, UserId, UserProfile } from '../types';
+import type { PaletteId, TamagotchiPet, ThemeConfig, UserId, UserProfile } from '../types';
 import { CharacterThemePicker } from './CharacterThemePicker';
+import { TamagotchiPicker } from './TamagotchiPicker';
 import { UserAvatar } from './UserAvatar';
 
 interface ProfileOnboardingProps {
   users: Record<UserId, UserProfile>;
   initialUserId: UserId;
   theme: ThemeConfig;
+  pet?: TamagotchiPet;
   onUpdateTheme: (patch: Partial<ThemeConfig>) => void;
+  onSetPet: (pet?: TamagotchiPet) => void;
   onComplete: (chosenId: UserId, patch: Partial<UserProfile>) => void;
 }
 
@@ -21,10 +24,12 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
   users,
   initialUserId,
   theme,
+  pet,
   onUpdateTheme,
+  onSetPet,
   onComplete,
 }) => {
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [chosenId, setChosenId] = useState<UserId>(initialUserId);
   const current = users[chosenId];
 
@@ -87,10 +92,10 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
 
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-between px-6 py-9">
-      {/* Barra de progreso 2 pasos */}
+      {/* Barra de progreso 3 pasos */}
       <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-2">
-          {[1, 2].map((s) => (
+        <div className="grid grid-cols-3 gap-2">
+          {[1, 2, 3].map((s) => (
             <div
               key={s}
               className="h-1 rounded-full transition-all duration-300"
@@ -104,7 +109,8 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
           ))}
         </div>
         <span className="block text-[11px] font-bold uppercase tracking-[0.18em] opacity-50">
-          Paso 0{step} / 02 · {step === 1 ? 'Tu perfil' : 'Tu estética'}
+          Paso 0{step} / 03 ·{' '}
+          {step === 1 ? 'Tu perfil' : step === 2 ? 'Tu estética' : 'Tu Tamagotchi'}
         </span>
       </div>
 
@@ -330,16 +336,31 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
         </div>
       )}
 
+      {/* PASO 3: TAMAGOTCHI PIXEL ART */}
+      {step === 3 && (
+        <div key="ob-3" className="animate-page-enter my-5 flex-1 space-y-5 overflow-y-auto">
+          <div>
+            <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+              Elige tu Tamagotchi
+            </h1>
+            <p className="mt-1 text-xs opacity-65">
+              Caminará por la pantalla y aparecerá en tu widget de Android con los mensajes de tu bestie.
+            </p>
+          </div>
+          <TamagotchiPicker current={pet} onSelect={onSetPet} />
+        </div>
+      )}
+
       {/* Navegación inferior del onboarding */}
       <div className="flex items-center justify-between gap-3 border-t ink-divider pt-4">
-        {step === 2 ? (
+        {step > 1 ? (
           <button
             type="button"
-            onClick={() => setStep(1)}
+            onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
             className="inline-flex h-11 items-center gap-1 rounded-full px-3 text-xs font-semibold opacity-70 hover:opacity-100"
           >
             <ArrowLeft className="h-4 w-4" />
-            Perfil
+            Anterior
           </button>
         ) : (
           <span />
@@ -353,6 +374,15 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
             className="accent-btn inline-flex h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold shadow-md disabled:opacity-45"
           >
             Siguiente: Estética
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        ) : step === 2 ? (
+          <button
+            type="button"
+            onClick={() => setStep(3)}
+            className="accent-btn inline-flex h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold shadow-md"
+          >
+            Siguiente: Tamagotchi
             <ArrowRight className="h-4 w-4" />
           </button>
         ) : (

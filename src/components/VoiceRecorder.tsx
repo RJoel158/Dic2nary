@@ -43,8 +43,10 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ value, onChange })
 
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        const url = await uploadMediaFile(blob, 'audio', 'webm');
+        const mime = recorder.mimeType || 'audio/webm';
+        const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+        const blob = new Blob(chunksRef.current, { type: mime });
+        const url = await uploadMediaFile(blob, 'audio', ext);
         onChange(url);
       };
 

@@ -164,6 +164,7 @@ public class Dic2naryTamagotchiWidget extends AppWidgetProvider {
     private static Bitmap downloadBitmap(String urlStr) {
         try {
             HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestProperty("User-Agent", "Dic2naryAndroid/1.0");
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(5000);
             conn.connect();
