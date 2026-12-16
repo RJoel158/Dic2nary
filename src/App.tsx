@@ -432,8 +432,8 @@ export function App() {
         </div>
       </div>
 
-      {/* Lienzo principal */}
-      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-18 pb-36 sm:px-8">
+      {/* Lienzo principal con margen superior seguro para no chocar con los botones flotantes */}
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-[calc(5rem+env(safe-area-inset-top))] pb-36 sm:px-8">
         {tab === 'corkboard' && (
           <CorkboardView
             theme={state.theme}

@@ -6,13 +6,13 @@ interface DoodlePadProps {
   onSave: (dataUrl?: string) => void;
 }
 
-const PEN_COLORS = ['#2c221e', '#c2410c', '#be185d', '#2563eb', '#16a34a', '#9333ea'];
+const PEN_COLORS = ['#1f1d1a', '#dc2626', '#db2777', '#2563eb', '#16a34a', '#9333ea', '#f59e0b'];
 
 export const DoodlePad: React.FC<DoodlePadProps> = ({ initialDataUrl, onSave }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [drawing, setDrawing] = useState(false);
   const [color, setColor] = useState(PEN_COLORS[0]);
-  const [size, setSize] = useState(3);
+  const [size, setSize] = useState(4);
   const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
@@ -87,18 +87,22 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({ initialDataUrl, onSave }) 
   };
 
   return (
-    <div className="space-y-4">
-      <canvas
-        ref={canvasRef}
-        width={600}
-        height={280}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        className="w-full touch-none rounded-2xl border border-dashed ink-divider bg-white/55 cursor-crosshair"
-      />
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Pizarra amplia a pantalla completa */}
+      <div className="card-surface relative flex-1 overflow-hidden rounded-[28px] shadow-sm">
+        <canvas
+          ref={canvasRef}
+          width={900}
+          height={980}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={handlePointerUp}
+          className="h-[52dvh] min-h-[340px] w-full touch-none bg-white/90 cursor-crosshair sm:h-[58dvh]"
+        />
+      </div>
 
+      {/* Barra compacta de colores y acciones */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           {PEN_COLORS.map((c) => (
@@ -107,19 +111,19 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({ initialDataUrl, onSave }) 
               type="button"
               onClick={() => setColor(c)}
               style={{ backgroundColor: c }}
-              className={`h-6 w-6 rounded-full border-2 transition ${
-                color === c ? 'scale-115 border-amber-400' : 'border-white/80'
+              className={`h-7 w-7 rounded-full border-2 transition ${
+                color === c ? 'scale-115 border-amber-400 shadow-xs' : 'border-white/85'
               }`}
               aria-label={`Color ${c}`}
             />
           ))}
           <button
             type="button"
-            onClick={() => setSize((s) => (s === 2 ? 5 : s === 5 ? 9 : 2))}
-            className="subtle-surface ml-1 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-            title="Cambiar grosor"
+            onClick={() => setSize((s) => (s === 3 ? 6 : s === 6 ? 12 : 3))}
+            className="subtle-surface ml-1 rounded-full px-3 py-1.5 text-[11px] font-semibold"
+            title="Cambiar grosor del trazo"
           >
-            {size === 2 ? 'Fino' : size === 5 ? 'Medio' : 'Grueso'}
+            {size === 3 ? 'Fino' : size === 6 ? 'Medio' : 'Grueso'}
           </button>
         </div>
 
@@ -136,10 +140,10 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({ initialDataUrl, onSave }) 
             type="button"
             onClick={handleSave}
             disabled={!dirty}
-            className="accent-btn inline-flex h-9 items-center gap-1 rounded-full px-4 text-xs font-semibold disabled:opacity-35"
+            className="accent-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-xs disabled:opacity-35"
           >
             <Save className="h-3.5 w-3.5" />
-            Guardar
+            Guardar pizarra
           </button>
         </div>
       </div>

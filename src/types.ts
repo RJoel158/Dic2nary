@@ -132,10 +132,19 @@ export interface MascotMessage {
   createdAt: string;
 }
 
+export type PixelMascotId =
+  | 'snoopy'
+  | 'hellokitty'
+  | 'kuromi'
+  | 'cinnamoroll'
+  | 'mymelody'
+  | 'kirby';
+
 export interface TamagotchiPet {
   id: string;
   name: string;
   style: 'pixel' | '3d';
+  spriteId?: PixelMascotId;
   pixelUrl: string;
   model3dUrl: string;
   roamEnabled: boolean;

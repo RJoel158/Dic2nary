@@ -289,6 +289,44 @@ body {
   animation: mascot-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Animaciones pixel-art para mascotas Snoopy & Sanrio */
+@keyframes px-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  94%, 97% { transform: scaleY(0.15); }
+}
+@keyframes px-ear-flap {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-6deg); }
+}
+@keyframes px-ear-flap-r {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(6deg); }
+}
+@keyframes px-tail-wag {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes px-step-l {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes px-step-r {
+  0%, 100% { transform: translateY(-1.5px); }
+  50% { transform: translateY(0px); }
+}
+@keyframes px-squish {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.06, 0.94); }
+}
+
+.px-eye { transform-box: fill-box; transform-origin: center; animation: px-blink 3.8s infinite; }
+.px-ear-l { transform-box: fill-box; transform-origin: right center; animation: px-ear-flap 1.4s ease-in-out infinite; }
+.px-ear-r { transform-box: fill-box; transform-origin: left center; animation: px-ear-flap-r 1.4s ease-in-out infinite; }
+.px-tail { transform-box: fill-box; transform-origin: left bottom; animation: px-tail-wag 0.55s ease-in-out infinite; }
+.px-foot-l { animation: px-step-l 0.45s steps(2) infinite; }
+.px-foot-r { animation: px-step-r 0.45s steps(2) infinite; }
+.px-squish { transform-box: fill-box; transform-origin: center bottom; animation: px-squish 1.2s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-sheet-up,

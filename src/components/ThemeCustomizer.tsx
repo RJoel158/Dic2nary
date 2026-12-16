@@ -75,6 +75,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   onRequestNotifications,
 }) => {
   const [section, setSection] = useState<CustomizerTab>('style');
+  const [styleSubTab, setStyleSubTab] = useState<'character' | 'manual'>('character');
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [titleDraft, setTitleDraft] = useState(theme.notebookTitle);
   const [subtitleDraft, setSubtitleDraft] = useState(theme.notebookSubtitle);
@@ -161,103 +162,133 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto pr-0.5 space-y-6">
-          {/* TAB 1: ESTILO */}
+          {/* TAB 1: TEMA (subdividido en Personaje vs Manual para máxima claridad) */}
           {section === 'style' && (
-            <>
-              <section className="space-y-2.5">
-                <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
-                  <Sparkles className="h-3.5 w-3.5" /> Tema de personaje favorito
-                </h3>
+            <div className="space-y-5">
+              <div className="flex gap-4 border-b ink-divider pb-2 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setStyleSubTab('character')}
+                  className={`border-b-2 pb-1 transition ${
+                    styleSubTab === 'character' ? 'opacity-100' : 'border-transparent opacity-50'
+                  }`}
+                  style={
+                    styleSubTab === 'character'
+                      ? { borderColor: 'var(--accent)', color: 'var(--accent)' }
+                      : undefined
+                  }
+                >
+                  ✨ Por personaje
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStyleSubTab('manual')}
+                  className={`border-b-2 pb-1 transition ${
+                    styleSubTab === 'manual' ? 'opacity-100' : 'border-transparent opacity-50'
+                  }`}
+                  style={
+                    styleSubTab === 'manual'
+                      ? { borderColor: 'var(--accent)', color: 'var(--accent)' }
+                      : undefined
+                  }
+                >
+                  🎨 Paletas, papel y fuente
+                </button>
+              </div>
+
+              {styleSubTab === 'character' ? (
                 <CharacterThemePicker
                   current={theme.characterTheme}
                   onSelect={(characterTheme) => onUpdateTheme({ characterTheme })}
                 />
-              </section>
+              ) : (
+                <div className="space-y-6">
+                  <section className="space-y-2.5">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
+                      Paletas clásicas
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(Object.keys(PALETTES) as PaletteId[]).map((pid) => {
+                        const p = PALETTES[pid];
+                        const active = !theme.characterTheme && theme.palette === pid;
+                        return (
+                          <button
+                            key={pid}
+                            type="button"
+                            onClick={() => onUpdateTheme({ palette: pid, characterTheme: undefined })}
+                            className={`flex items-center justify-between rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
+                              active
+                                ? 'ring-2 ring-amber-500 border-transparent subtle-surface'
+                                : 'border-black/12 hover:bg-black/5'
+                            }`}
+                          >
+                            <span className="text-xs font-semibold">{p.name}</span>
+                            <span className="flex -space-x-1">
+                              {p.preview.map((hex, i) => (
+                                <span
+                                  key={i}
+                                  style={{ backgroundColor: hex }}
+                                  className="h-4 w-4 rounded-full border border-black/15"
+                                />
+                              ))}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
 
-              <section className="space-y-2.5 border-t ink-divider pt-4">
-                <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
-                  Paletas clásicas
-                </h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {(Object.keys(PALETTES) as PaletteId[]).map((pid) => {
-                    const p = PALETTES[pid];
-                    const active = !theme.characterTheme && theme.palette === pid;
-                    return (
-                      <button
-                        key={pid}
-                        type="button"
-                        onClick={() => onUpdateTheme({ palette: pid, characterTheme: undefined })}
-                        className={`flex items-center justify-between rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
-                          active
-                            ? 'ring-2 ring-amber-500 border-transparent subtle-surface'
-                            : 'border-black/12 hover:bg-black/5'
-                        }`}
-                      >
-                        <span className="text-xs font-semibold">{p.name}</span>
-                        <span className="flex -space-x-1">
-                          {p.preview.map((hex, i) => (
-                            <span
-                              key={i}
-                              style={{ backgroundColor: hex }}
-                              className="h-4 w-4 rounded-full border border-black/15"
-                            />
-                          ))}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+                  <section className="space-y-2.5">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
+                      Textura de papel
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {PAPERS.map((paper) => {
+                        const active = theme.paper === paper.id;
+                        return (
+                          <button
+                            key={paper.id}
+                            type="button"
+                            onClick={() => onUpdateTheme({ paper: paper.id })}
+                            className={`rounded-full border px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+                              active ? 'accent-btn border-transparent' : 'border-black/12 hover:bg-black/5'
+                            }`}
+                          >
+                            {paper.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
 
-              <section className="space-y-2.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
-                  Textura de papel
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {PAPERS.map((paper) => {
-                    const active = theme.paper === paper.id;
-                    return (
-                      <button
-                        key={paper.id}
-                        type="button"
-                        onClick={() => onUpdateTheme({ paper: paper.id })}
-                        className={`rounded-full border px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
-                          active ? 'accent-btn border-transparent' : 'border-black/12 hover:bg-black/5'
-                        }`}
-                      >
-                        {paper.name}
-                      </button>
-                    );
-                  })}
+                  <section className="space-y-2.5">
+                    <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
+                      <Type className="h-3.5 w-3.5" /> Tipografía
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {FONTS.map((f) => {
+                        const active = theme.font === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => onUpdateTheme({ font: f.id })}
+                            style={{ fontFamily: f.heading }}
+                            className={`rounded-2xl border px-3.5 py-3 text-left text-sm font-semibold transition ${
+                              active
+                                ? 'ring-2 ring-amber-500 border-transparent subtle-surface'
+                                : 'border-black/12 hover:bg-black/5'
+                            }`}
+                          >
+                            {f.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
                 </div>
-              </section>
-
-              <section className="space-y-2.5">
-                <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
-                  <Type className="h-3.5 w-3.5" /> Tipografía
-                </h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {FONTS.map((f) => {
-                    const active = theme.font === f.id;
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => onUpdateTheme({ font: f.id })}
-                        style={{ fontFamily: f.heading }}
-                        className={`rounded-2xl border px-3.5 py-3 text-left text-sm font-semibold transition ${
-                          active
-                            ? 'ring-2 ring-amber-500 border-transparent subtle-surface'
-                            : 'border-black/12 hover:bg-black/5'
-                        }`}
-                      >
-                        {f.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            </>
+              )}
+            </div>
           )}
 
           {/* TAB 2: MASCOTA TAMAGOTCHI (INDEPENDIENTE DEL TEMA) */}

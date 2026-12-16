@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Cookie, Heart, Send, Sparkles, X, Zap } from 'lucide-react';
 import { setPwaBadge, showMascotNotification } from '../lib/notifications';
 import type { CharacterTheme, MascotState, UserId, UserProfile } from '../types';
+import { PixelMascotSprite } from './PixelMascotSprite';
 
 interface CharacterStageProps {
   theme?: CharacterTheme;
@@ -39,23 +40,21 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
   const happiness = mascot?.happiness ?? 85;
   const energy = mascot?.energy ?? 80;
 
-  // Mascota dedicada (independiente del tema) o fallback al personaje del tema
+  // Mascota dedicada (siempre animada: PixelMascotSprite o GIF animado Pokémon — nunca foto estática)
   const dedicatedPet = mascot?.pet;
   const themeMode = theme?.displayMode ?? 'both';
   const showBackdrop = Boolean(theme) && (themeMode === 'both' || themeMode === 'backdrop');
-  const showMascot =
-    Boolean(dedicatedPet) || (Boolean(theme) && (themeMode === 'both' || themeMode === 'mascot'));
+  const showMascot = Boolean(dedicatedPet);
 
-  const petName = dedicatedPet?.name || theme?.name || 'Tamagotchi';
+  const petName = dedicatedPet?.name || 'Tamagotchi';
   const isPixelArt = dedicatedPet ? dedicatedPet.style === 'pixel' : false;
   const mascotSrc = dedicatedPet
     ? dedicatedPet.style === 'pixel'
       ? dedicatedPet.pixelUrl
       : dedicatedPet.model3dUrl
-    : theme?.mascotUrl || theme?.imageUrl;
+    : undefined;
   const backdropSrc = theme?.backdropUrl || theme?.imageUrl;
-  const isGif = Boolean(mascotSrc?.toLowerCase().endsWith('.gif'));
-  const roamEnabled = dedicatedPet ? dedicatedPet.roamEnabled : false;
+  const roamEnabled = dedicatedPet ? dedicatedPet.roamEnabled : true;
 
   // Patrulla automática cuando la mascota tiene caminata activa
   useEffect(() => {
@@ -306,29 +305,28 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
               </span>
             )}
 
-            {mascotSrc ? (
-              isGif || isPixelArt ? (
-                <img
-                  src={mascotSrc}
-                  alt={petName}
-                  style={{
-                    imageRendering: isPixelArt ? 'pixelated' : 'auto',
-                    transform: facingRight ? 'scaleX(-1)' : 'scaleX(1)',
-                  }}
-                  className="sticker-cutout h-16 w-16 object-contain sm:h-18 sm:w-18"
+            {dedicatedPet?.spriteId ? (
+              <div
+                style={{
+                  transform: facingRight ? 'scaleX(-1)' : 'scaleX(1)',
+                }}
+              >
+                <PixelMascotSprite
+                  spriteId={dedicatedPet.spriteId}
+                  className="h-16 w-16 sm:h-18 sm:w-18"
                 />
-              ) : (
-                <img
-                  src={mascotSrc}
-                  alt={petName}
-                  className="sticker-image-cutout h-14 w-14 rounded-full bg-white/90 object-cover sm:h-16 sm:w-16"
-                />
-              )
-            ) : (
-              <span className="glass-dock flex h-14 w-14 items-center justify-center rounded-full text-3xl shadow-lg">
-                {theme?.badgeEmoji || '✨'}
-              </span>
-            )}
+              </div>
+            ) : mascotSrc ? (
+              <img
+                src={mascotSrc}
+                alt={petName}
+                style={{
+                  imageRendering: isPixelArt ? 'pixelated' : 'auto',
+                  transform: facingRight ? 'scaleX(-1)' : 'scaleX(1)',
+                }}
+                className="sticker-cutout h-16 w-16 object-contain sm:h-18 sm:w-18"
+              />
+            ) : null}
           </button>
         </div>
       )}

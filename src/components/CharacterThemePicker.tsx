@@ -16,9 +16,7 @@ interface CharacterThemePickerProps {
 }
 
 const DISPLAY_MODES: { id: CharacterDisplayMode; label: string }[] = [
-  { id: 'both', label: 'Mascota + Fondo' },
-  { id: 'mascot', label: 'Solo mascota' },
-  { id: 'backdrop', label: 'Solo fondo' },
+  { id: 'backdrop', label: 'Fondo + Colores' },
   { id: 'colors', label: 'Solo colores' },
 ];
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Footprints, Search, Sparkles, X } from 'lucide-react';
 import { PRESET_TAMAGOTCHIS, searchTamagotchiPet } from '../lib/tamagotchiCatalog';
 import type { TamagotchiPet } from '../types';
+import { PixelMascotSprite } from './PixelMascotSprite';
 
 interface TamagotchiPickerProps {
   current?: TamagotchiPet;
@@ -53,12 +54,18 @@ export const TamagotchiPicker: React.FC<TamagotchiPickerProps> = ({ current, onS
         <div className="subtle-surface space-y-3 rounded-2xl p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <img
-                src={current.style === 'pixel' ? current.pixelUrl : current.model3dUrl}
-                alt={current.name}
-                style={current.style === 'pixel' ? { imageRendering: 'pixelated' } : undefined}
-                className="h-12 w-12 rounded-xl bg-white/80 object-contain p-1"
-              />
+              {current.spriteId ? (
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/80 p-1">
+                  <PixelMascotSprite spriteId={current.spriteId} className="h-10 w-10" />
+                </div>
+              ) : (
+                <img
+                  src={current.style === 'pixel' ? current.pixelUrl : current.model3dUrl}
+                  alt={current.name}
+                  style={current.style === 'pixel' ? { imageRendering: 'pixelated' } : undefined}
+                  className="h-12 w-12 rounded-xl bg-white/80 object-contain p-1"
+                />
+              )}
               <div>
                 <p className="text-xs font-bold">{current.name}</p>
                 <p className="text-[11px] opacity-65">
@@ -164,12 +171,16 @@ export const TamagotchiPicker: React.FC<TamagotchiPickerProps> = ({ current, onS
                   active ? 'ring-2 ring-amber-500' : 'hover:brightness-95'
                 }`}
               >
-                <img
-                  src={previewUrl}
-                  alt={pet.name}
-                  style={style === 'pixel' ? { imageRendering: 'pixelated' } : undefined}
-                  className="h-12 w-12 object-contain"
-                />
+                {pet.spriteId ? (
+                  <PixelMascotSprite spriteId={pet.spriteId} className="h-12 w-12" />
+                ) : (
+                  <img
+                    src={previewUrl}
+                    alt={pet.name}
+                    style={style === 'pixel' ? { imageRendering: 'pixelated' } : undefined}
+                    className="h-12 w-12 object-contain"
+                  />
+                )}
                 <span className="text-[11px] font-semibold">{pet.name}</span>
               </button>
             );

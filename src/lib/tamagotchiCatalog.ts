@@ -9,6 +9,14 @@ function showdown3dUrl(dexId: number): string {
 }
 
 export const PRESET_TAMAGOTCHIS: TamagotchiPet[] = [
+  // Pixel Art animados hechos a medida (Snoopy, Sanrio y Kirby — cero imágenes estáticas)
+  { id: 'pet-snoopy', name: 'Snoopy', style: 'pixel', spriteId: 'snoopy', pixelUrl: 'https://upload.wikimedia.org/wikipedia/en/5/53/Snoopy_Peanuts.png', model3dUrl: 'https://upload.wikimedia.org/wikipedia/en/5/53/Snoopy_Peanuts.png', roamEnabled: true },
+  { id: 'pet-hellokitty', name: 'Hello Kitty', style: 'pixel', spriteId: 'hellokitty', pixelUrl: 'https://upload.wikimedia.org/wikipedia/en/0/05/Hello_kitty_character_portrait.png', model3dUrl: 'https://upload.wikimedia.org/wikipedia/en/0/05/Hello_kitty_character_portrait.png', roamEnabled: true },
+  { id: 'pet-kuromi', name: 'Kuromi', style: 'pixel', spriteId: 'kuromi', pixelUrl: '', model3dUrl: '', roamEnabled: true },
+  { id: 'pet-cinnamoroll', name: 'Cinnamoroll', style: 'pixel', spriteId: 'cinnamoroll', pixelUrl: '', model3dUrl: '', roamEnabled: true },
+  { id: 'pet-mymelody', name: 'My Melody', style: 'pixel', spriteId: 'mymelody', pixelUrl: '', model3dUrl: '', roamEnabled: true },
+  { id: 'pet-kirby', name: 'Kirby', style: 'pixel', spriteId: 'kirby', pixelUrl: '', model3dUrl: '', roamEnabled: true },
+  // Pokémon con GIF animado oficial Gen 5 (Pixel Art) y Showdown (3D)
   { id: 'pet-25', name: 'Pikachu', style: 'pixel', pixelUrl: gen5PixelUrl(25), model3dUrl: showdown3dUrl(25), roamEnabled: true },
   { id: 'pet-133', name: 'Eevee', style: 'pixel', pixelUrl: gen5PixelUrl(133), model3dUrl: showdown3dUrl(133), roamEnabled: true },
   { id: 'pet-94', name: 'Gengar', style: 'pixel', pixelUrl: gen5PixelUrl(94), model3dUrl: showdown3dUrl(94), roamEnabled: true },
@@ -18,9 +26,6 @@ export const PRESET_TAMAGOTCHIS: TamagotchiPet[] = [
   { id: 'pet-175', name: 'Togepi', style: 'pixel', pixelUrl: gen5PixelUrl(175), model3dUrl: showdown3dUrl(175), roamEnabled: true },
   { id: 'pet-54', name: 'Psyduck', style: 'pixel', pixelUrl: gen5PixelUrl(54), model3dUrl: showdown3dUrl(54), roamEnabled: true },
   { id: 'pet-4', name: 'Charmander', style: 'pixel', pixelUrl: gen5PixelUrl(4), model3dUrl: showdown3dUrl(4), roamEnabled: true },
-  { id: 'pet-1', name: 'Bulbasaur', style: 'pixel', pixelUrl: gen5PixelUrl(1), model3dUrl: showdown3dUrl(1), roamEnabled: true },
-  { id: 'pet-7', name: 'Squirtle', style: 'pixel', pixelUrl: gen5PixelUrl(7), model3dUrl: showdown3dUrl(7), roamEnabled: true },
-  { id: 'pet-197', name: 'Umbreon', style: 'pixel', pixelUrl: gen5PixelUrl(197), model3dUrl: showdown3dUrl(197), roamEnabled: true },
 ];
 
 export async function searchTamagotchiPet(
