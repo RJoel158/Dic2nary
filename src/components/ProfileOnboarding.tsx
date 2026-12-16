@@ -201,7 +201,7 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
                 type="text"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="Apodo (ej. Joeli)"
+                placeholder="Apodo (opcional)"
                 className="border-b ink-divider bg-transparent py-2 text-sm outline-none focus:border-amber-600"
               />
             </div>
@@ -344,7 +344,7 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
               Elige tu Tamagotchi
             </h1>
             <p className="mt-1 text-xs opacity-65">
-              Caminará por la pantalla y aparecerá en tu widget de Android con los mensajes de tu bestie.
+              Caminará por la pantalla y aparecerá en tu widget de Android con los mensajes compartidos.
             </p>
           </div>
           <TamagotchiPicker current={pet} onSelect={onSetPet} />

@@ -1,57 +1,51 @@
 # Dic2nary 📒✨
 
-**Dic2nary** es una Web App / PWA pensada para **2 personas** que quieren mantener viva su amistad a través de un diccionario vivo y personalizable tipo *scrapbook*.
+**Dic2nary** es una app **Web / PWA y Android (Capacitor)** diseñada para **2 personas** que quieren compartir un diccionario vivo, personalizable e interactivo en tiempo real.
 
-## ¿Qué incluye esta primera versión (MVP)?
+## Funciones principales
 
 - **Diccionario A–Z completo (incluye `Ñ` y `#`)**:
-  - Palabra, categoría (*sustantivo, verbo, adjetivo, frase, apodo, chiste interno*), pronunciación opcional, definición, ejemplo en una frase, origen/recuerdo y `#etiquetas`.
-  - Adjunta **imágenes/memes** y **notas de voz cortas** (grabación directa desde el navegador).
-  - Búsqueda instantánea, índice alfabético y filtros por autor o favoritas.
-- **Interacción a dos voces**:
-  - **Contra-definiciones** (la otra persona agrega su propia versión o aclaración).
-  - **Notas al margen** y **reacciones rápidas** en cada palabra.
-  - Selector rápido de usuario arriba a la derecha para alternar entre los 2 miembros.
-- **Personalización tipo cuaderno / scrapbook**:
-  - **Stickers arrastrables, rotables y escalables** tanto en la portada como encima de cada palabra.
-  - **Estudio de Stickers**: sube cualquier foto o meme para convertirlo en un sticker compartido.
-  - **Temas combinables**: 5 paletas de color (*Libreta Crema, Matcha, Scrapbook Rosa, Atardecer Retro, Noche Neón*), 5 texturas de papel (*puntos, cuadrícula, rayado, corcho, liso*) y 4 tipografías.
-- **Corcho compartido y dinámicas de amistad**:
-  - **Mood del día** de cada persona, **post-its** pegables, **garabato compartido** (canvas de dibujo), **Palabra destacada / recuerdo aleatorio**, **Reto semanal** y **Mini-Quiz** (*¿Qué palabra es?* y *¿Quién la inventó?*).
+  - Entradas con palabra, categoría, pronunciación opcional, definición, ejemplo, origen, `#etiquetas`, **imágenes/memes** y **notas de voz**.
+  - Barra alfabética vertical deslizable a la derecha, búsqueda instantánea y filtros por favoritas o autor.
+  - **Contra-definiciones**, **notas al margen**, reacciones rápidas y stickers pegables sobre cada palabra.
+- **Walkthrough y Corcho compartido**:
+  - Recorrido fluido de 4 pantallas (*Portada*, *Recuerdo del día*, *Notas y Reto semanal*, *Garabato compartido*).
+  - **Stickers arrastrables con audio** (sube fotos o emojis y grábales un sonido corto que se reproduce al tocarlos).
+- **Temas dinámicos por personaje + Tamagotchi independiente**:
+  - Galería instantánea y buscador multi-API (Caricaturas, Anime, Disney y Pokémon) que adapta los colores, fondo atmosférico y paleta clara/oscura automáticamente.
+  - **Tamagotchi pixel-art / 3D** independiente del tema que camina por la pantalla, reacciona a cariñitos/snacks y entrega mensajes en tiempo real.
+- **Acceso privado por link de invitación**:
+  - Autenticación con **Supabase Auth** + desbloqueo biométrico (**Huella / Face ID** vía WebAuthn).
+  - Crea un diccionario privado y comparte el link `?join=...` para que la segunda persona cree su cuenta y entre al mismo espacio.
+- **App Android con Widget nativo de pantalla de inicio**:
+  - Empaquetado con **Capacitor** + Widget `Dic2nary Tamagotchi` (`4×2`) sincronizado con Supabase y compilación automática del `.apk` en GitHub Actions.
 
 ---
 
-## Arrancar en local (sin configurar nada)
+## Desarrollo local
 
-Por defecto, **Dic2nary** funciona en **Modo local** (`localStorage`) con palabras y stickers de ejemplo para que puedan probar todo al instante.
+Este repositorio usa **pnpm**.
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
----
+## Variables de entorno (`.env`)
 
-## Conectar a Supabase (sincronización en tiempo real entre ambos celulares/PC)
-
-1. Crea un proyecto gratuito en [supabase.com](https://supabase.com).
-2. Abre el **SQL Editor** en Supabase y ejecuta el contenido de [`supabase/schema.sql`](./supabase/schema.sql).
-3. Copia `.env.example` a `.env` y rellena tus claves:
+Copia `.env.example` a `.env` y completa tus credenciales de Supabase:
 
 ```env
 VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
-VITE_SUPABASE_ANON_KEY=tu-anon-key
-VITE_SPACE_ID=nombre-secreto-de-ustedes
+VITE_SUPABASE_ANON_KEY=tu-publishable-key
+VITE_SPACE_ID=nuestro-dic2nary
 ```
 
-4. Reinicia `pnpm dev` (o despliega en **Vercel / Netlify** con esas mismas variables de entorno).
-5. En iOS (Safari) o Android (Chrome), abre el enlace y elige **“Añadir a pantalla de inicio”** para usarla como app instalada (PWA).
-
----
+El esquema SQL (tablas, RLS, Realtime y Storage) está en [`supabase/schema.sql`](./supabase/schema.sql).
 
 ## Scripts disponibles
 
-- `pnpm dev` — servidor de desarrollo con recarga rápida.
+- `pnpm dev` — servidor de desarrollo.
 - `pnpm typecheck` — validación estricta de TypeScript.
-- `pnpm build` — genera el build de producción + Service Worker PWA en `dist/`.
-- `pnpm preview` — previsualiza el build de producción localmente.
+- `pnpm build` — build de producción + Service Worker PWA.
+- `pnpm cap:sync` — compila la web y sincroniza el proyecto nativo `android/`.

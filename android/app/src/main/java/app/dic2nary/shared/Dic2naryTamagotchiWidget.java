@@ -134,7 +134,7 @@ public class Dic2naryTamagotchiWidget extends AppWidgetProvider {
                                 JSONObject msg = mascot.optJSONObject("lastMessage");
                                 String fromId = msg.optString("from", "user_a");
                                 String text = msg.optString("text", "");
-                                String senderName = "Bestie";
+                                String senderName = "Dic2nary";
                                 if (users != null && users.optJSONObject(fromId) != null) {
                                     senderName = users.optJSONObject(fromId).optString("name", senderName);
                                 }

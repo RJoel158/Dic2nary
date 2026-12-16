@@ -415,7 +415,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
           key="step-2"
           className="animate-page-enter flex flex-1 flex-col justify-between py-2 space-y-6"
         >
-          {/* Reto de amistad integrado arriba sin caja */}
+          {/* Reto semanal integrado arriba sin caja */}
           <div className="space-y-2 border-b ink-divider pb-5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-55">
@@ -459,7 +459,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
 
             {postIts.length === 0 ? (
               <p className="py-8 text-center text-sm opacity-60">
-                No hay notas pegadas todavía. Deja un recado para la próxima vez que entre tu bestie.
+                No hay notas pegadas todavía. Deja un recado para la próxima vez que entre la otra persona.
               </p>
             ) : (
               <div className="grid gap-3.5 sm:grid-cols-2">

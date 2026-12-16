@@ -118,7 +118,7 @@ export const SpaceLobby: React.FC<SpaceLobbyProps> = ({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ej. Dic2nary de Joel y ..."
+                placeholder="Ej. Nuestro Dic2nary"
                 className="font-heading w-full border-b ink-divider bg-transparent py-2.5 text-2xl font-bold outline-none focus:border-amber-600"
               />
             </div>
