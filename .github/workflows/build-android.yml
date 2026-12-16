@@ -39,6 +39,7 @@ jobs:
           VITE_SUPABASE_URL: https://uwajaujgbipyiybnknwt.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_KEW6a6-INmH4Pg4WWGSg-g_Y1onoHpC
           VITE_SPACE_ID: nuestro-dic2nary
+          VITE_GIPHY_API_KEY: ${{ secrets.VITE_GIPHY_API_KEY }}
         run: pnpm build
 
       - name: Sync Capacitor Android project
