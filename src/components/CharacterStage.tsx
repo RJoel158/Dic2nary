@@ -14,6 +14,8 @@ interface CharacterStageProps {
   onSendMessage: (text: string) => void;
 }
 
+const GRAB_LINES = ['¡Weee! ✨', '¡Me estás cargando!', '¿A dónde vamos?', '¡Suéltame suave! 💫'];
+
 export const CharacterStage: React.FC<CharacterStageProps> = ({
   theme,
   mascot,
@@ -29,10 +31,20 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
   const [unread, setUnread] = useState(false);
   const [draft, setDraft] = useState('');
 
-  // Motor de caminata horizontal (patrulla estilo Pokédex / Shimeji)
+  // Motor de caminata horizontal + física de agarrar y soltar (Shimeji)
   const [xPct, setXPct] = useState(82);
+  const [bottomPx, setBottomPx] = useState(80);
   const [facingRight, setFacingRight] = useState(false);
   const [isWalking, setIsWalking] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isFalling, setIsFalling] = useState(false);
+
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
 
   const lastSeenMsgId = useRef<string | undefined>(mascot?.lastMessage?.id);
   const otherUser = users[activeUserId === 'user_a' ? 'user_b' : 'user_a'];
@@ -40,7 +52,6 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
   const happiness = mascot?.happiness ?? 85;
   const energy = mascot?.energy ?? 80;
 
-  // Mascota dedicada (siempre animada: PixelMascotSprite o GIF animado Pokémon — nunca foto estática)
   const dedicatedPet = mascot?.pet;
   const themeMode = theme?.displayMode ?? 'both';
   const showBackdrop = Boolean(theme) && (themeMode === 'both' || themeMode === 'backdrop');
@@ -56,9 +67,9 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
   const backdropSrc = theme?.backdropUrl || theme?.imageUrl;
   const roamEnabled = dedicatedPet ? dedicatedPet.roamEnabled : true;
 
-  // Patrulla automática cuando la mascota tiene caminata activa
+  // Patrulla automática cuando está en el suelo y no se está arrastrando
   useEffect(() => {
-    if (!showMascot || !roamEnabled || widgetOpen) {
+    if (!showMascot || !roamEnabled || widgetOpen || isDragging || isFalling) {
       setIsWalking(false);
       return;
     }
@@ -75,9 +86,9 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
     }, 5200);
 
     return () => window.clearInterval(interval);
-  }, [showMascot, roamEnabled, widgetOpen]);
+  }, [showMascot, roamEnabled, widgetOpen, isDragging, isFalling]);
 
-  // Detectar mensajes entrantes en tiempo real de la otra persona
+  // Mensajes entrantes en tiempo real
   useEffect(() => {
     const msg = mascot?.lastMessage;
     if (!msg || msg.id === lastSeenMsgId.current) return;
@@ -113,6 +124,66 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
     setPwaBadge(0);
     setWidgetOpen((v) => !v);
     window.setTimeout(() => setHopping(false), 500);
+  };
+
+  const handleMascotPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+    };
+  };
+
+  const handleMascotPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+
+    const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+    if (!d.moved && dist > 8) {
+      d.moved = true;
+      setIsDragging(true);
+      setIsWalking(false);
+      setIsFalling(false);
+      setWidgetOpen(false);
+      setBubble(GRAB_LINES[Math.floor(Math.random() * GRAB_LINES.length)]);
+    }
+
+    if (d.moved) {
+      const vw = window.innerWidth || 400;
+      const vh = window.innerHeight || 800;
+      const nextX = Math.max(8, Math.min(92, (e.clientX / vw) * 100));
+      const nextBottom = Math.max(72, Math.min(vh - 90, vh - e.clientY - 28));
+      setFacingRight(e.movementX > 0 ? true : e.movementX < 0 ? false : facingRight);
+      setXPct(Number(nextX.toFixed(1)));
+      setBottomPx(Math.round(nextBottom));
+    }
+  };
+
+  const handleMascotPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+
+    if (!d.moved) {
+      handleOpenWidget();
+      return;
+    }
+
+    // Soltar con caída con gravedad y rebote al suelo
+    setIsDragging(false);
+    setIsFalling(true);
+    const floor = window.innerWidth >= 640 ? 24 : 80;
+    setBottomPx(floor);
+
+    window.setTimeout(() => {
+      setIsFalling(false);
+      setHopping(true);
+      window.setTimeout(() => setHopping(false), 480);
+      window.setTimeout(() => setBubble(null), 1600);
+    }, 580);
   };
 
   const handleSend = (e: React.FormEvent) => {
@@ -165,7 +236,7 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
         </div>
       )}
 
-      {/* 2. PANEL WIDGET TAMAGOTCHI CENTRADO AL ABRIR */}
+      {/* 2. PANEL WIDGET TAMAGOTCHI */}
       {showMascot && widgetOpen && (
         <div
           onClick={() => setWidgetOpen(false)}
@@ -270,32 +341,44 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
         </div>
       )}
 
-      {/* 3. MASCOTA PIXEL-ART / 3D QUE CAMINA POR LA PANTALLA */}
+      {/* 3. MASCOTA INTERACTIVA: CAMINA, SE AGARRA, SE ARRASTRA Y CAE CON REBOTE */}
       {showMascot && (
         <div
           style={{
-            left: roamEnabled ? `${xPct}%` : 'calc(100% - 3.5rem)',
-            transition: roamEnabled ? 'left 2600ms linear' : undefined,
+            left: `${xPct}%`,
+            bottom: `${bottomPx}px`,
+            transition: isDragging
+              ? 'none'
+              : isFalling
+                ? 'bottom 580ms cubic-bezier(0.34, 1.38, 0.64, 1)'
+                : roamEnabled
+                  ? 'left 2600ms linear, bottom 300ms ease'
+                  : 'bottom 300ms ease',
           }}
-          className="fixed bottom-20 z-30 flex -translate-x-1/2 flex-col items-center sm:bottom-6"
+          className="fixed z-30 flex -translate-x-1/2 flex-col items-center"
         >
           {!widgetOpen && bubble && (
-            <button
-              type="button"
-              onClick={handleOpenWidget}
-              className="glass-dock animate-sheet-up mb-1.5 max-w-[220px] rounded-2xl px-3 py-1.5 text-center text-[11px] font-semibold leading-snug shadow-lg"
-            >
+            <div className="glass-dock animate-sheet-up pointer-events-none mb-1.5 max-w-[220px] rounded-2xl px-3 py-1.5 text-center text-[11px] font-semibold leading-snug shadow-lg">
               {bubble}
-            </button>
+            </div>
           )}
 
           <button
             type="button"
-            onClick={handleOpenWidget}
-            title={`${petName} (Tamagotchi) — Toca para interactuar`}
+            onPointerDown={handleMascotPointerDown}
+            onPointerMove={handleMascotPointerMove}
+            onPointerUp={handleMascotPointerUp}
+            onPointerCancel={handleMascotPointerUp}
+            title={`${petName} · Toca para abrir o arrastra para cargarla`}
             aria-label={`Tamagotchi ${petName}`}
-            className={`relative flex items-center justify-center focus:outline-none ${
-              hopping ? 'animate-mascot-hop' : isWalking ? '' : 'animate-mascot-bob'
+            className={`relative flex touch-none select-none items-center justify-center focus:outline-none ${
+              isDragging
+                ? 'cursor-grabbing scale-115 rotate-6 transition-transform'
+                : hopping
+                  ? 'animate-mascot-hop cursor-grab'
+                  : isWalking
+                    ? 'cursor-grab'
+                    : 'animate-mascot-bob cursor-grab'
             }`}
           >
             {unread && (
@@ -306,11 +389,7 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
             )}
 
             {dedicatedPet?.spriteId ? (
-              <div
-                style={{
-                  transform: facingRight ? 'scaleX(-1)' : 'scaleX(1)',
-                }}
-              >
+              <div style={{ transform: facingRight ? 'scaleX(-1)' : 'scaleX(1)' }}>
                 <PixelMascotSprite
                   spriteId={dedicatedPet.spriteId}
                   className="h-16 w-16 sm:h-18 sm:w-18"
@@ -320,6 +399,7 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
               <img
                 src={mascotSrc}
                 alt={petName}
+                draggable={false}
                 style={{
                   imageRendering: isPixelArt ? 'pixelated' : 'auto',
                   transform: facingRight ? 'scaleX(-1)' : 'scaleX(1)',

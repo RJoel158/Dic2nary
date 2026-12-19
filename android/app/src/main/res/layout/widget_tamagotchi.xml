@@ -4,78 +4,81 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:padding="14dp">
 
-    <ImageView
-        android:id="@+id/widget_pet_image"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:layout_marginEnd="12dp"
-        android:contentDescription="Tamagotchi"
-        android:scaleType="fitCenter"
-        android:src="@mipmap/ic_launcher_round" />
-
+    <!-- Fila superior estilo widget de clima: título + estado + refrescar -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/widget_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Dic2nary"
-                android:textColor="#2C221E"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_refresh_btn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="8dp"
-                android:paddingEnd="2dp"
-                android:text="↻"
-                android:textColor="#C2410C"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Dic2nary"
+            android:textColor="#1F1916"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_stats"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="💖 85%  ·  ⚡ 80%"
+            android:text="💖 85%  ⚡ 80%"
             android:textColor="#6F5E53"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_refresh_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="10dp"
+            android:paddingEnd="2dp"
+            android:text="↻"
+            android:textColor="#D94826"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Cuerpo principal: mascota grande a la izquierda + burbuja de mensaje en vivo -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/widget_pet_image"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="Tamagotchi"
+            android:scaleType="fitCenter"
+            android:src="@mipmap/ic_launcher_round" />
 
         <TextView
             android:id="@+id/widget_message"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_weight="1"
             android:background="@drawable/widget_bubble_bg"
             android:ellipsize="end"
-            android:maxLines="2"
-            android:paddingStart="10dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="6dp"
-            android:text="Toca para abrir tu diccionario compartido ✨"
-            android:textColor="#2C221E"
+            android:maxLines="3"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
+            android:text="Toca para abrir Dic2nary ✨"
+            android:textColor="#1F1916"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

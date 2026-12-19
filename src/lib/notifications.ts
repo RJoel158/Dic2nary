@@ -1,14 +1,27 @@
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+
 export function isNotificationSupported(): boolean {
+  if (Capacitor.isNativePlatform()) return true;
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
 export function getNotificationPermission(): NotificationPermission | 'unsupported' {
-  if (!isNotificationSupported()) return 'unsupported';
+  if (Capacitor.isNativePlatform()) return 'default';
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
   return Notification.permission;
 }
 
 export async function requestNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
-  if (!isNotificationSupported()) return 'unsupported';
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const status = await LocalNotifications.requestPermissions();
+      return status.display === 'granted' ? 'granted' : 'denied';
+    } catch {
+      return 'denied';
+    }
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
   return Notification.requestPermission();
 }
 
@@ -17,7 +30,30 @@ export async function showMascotNotification(
   body: string,
   icon?: string
 ): Promise<void> {
-  if (!isNotificationSupported() || Notification.permission !== 'granted') return;
+  // 1. Android / iOS nativo vía Capacitor LocalNotifications (sonido + vibración reales)
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm.display !== 'granted') return;
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: Math.floor(Date.now() % 2147483640),
+            title,
+            body,
+            schedule: { at: new Date(Date.now() + 250) },
+          },
+        ],
+      });
+      return;
+    } catch {
+      // fallback silencioso
+    }
+  }
+
+  // 2. Web / PWA vía Service Worker o Notification API
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
 
   try {
     if ('serviceWorker' in navigator) {
@@ -37,7 +73,7 @@ export async function showMascotNotification(
       icon: icon || '/icon-192.png',
     });
   } catch {
-    // Fallback silencioso si el navegador bloquea notificaciones en primer plano
+    // Fallback silencioso
   }
 }
 
