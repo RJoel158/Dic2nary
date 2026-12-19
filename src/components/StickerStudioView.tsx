@@ -1,5 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { ImagePlus, Plus, Sparkles, Volume2, X } from 'lucide-react';
+import { ImagePlus, Plus, Search, Sparkles, Volume2, X } from 'lucide-react';
+import {
+  isGiphyConfigured,
+  searchGiphyStickers,
+  type GiphyStickerResult,
+} from '../lib/giphy';
 import { uploadMediaFile } from '../lib/supabase';
 import type { StickerAsset } from '../types';
 import { VoiceRecorder } from './VoiceRecorder';
@@ -15,13 +20,17 @@ interface StickerStudioViewProps {
   onPlaceOnCorkboard: (assetId: string) => void;
 }
 
+const GIF_CHIPS = ['snoopy', 'hello kitty', 'kuromi', 'cinnamoroll', 'stitch', 'totoro', 'anime'];
+
 export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
   library,
   onCreateSticker,
   onPlaceOnCorkboard,
 }) => {
   const [creatorOpen, setCreatorOpen] = useState(false);
-  const [creatorTab, setCreatorTab] = useState<'photo' | 'emoji'>('photo');
+  const [creatorTab, setCreatorTab] = useState<'gif' | 'photo' | 'emoji'>(
+    isGiphyConfigured ? 'gif' : 'photo'
+  );
   const [label, setLabel] = useState('');
   const [emojiInput, setEmojiInput] = useState('');
   const [photoPreview, setPhotoPreview] = useState<string | undefined>();
@@ -31,12 +40,44 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  // Estado de búsqueda GIPHY para stickers animados
+  const [gifQuery, setGifQuery] = useState('');
+  const [gifLoading, setGifLoading] = useState(false);
+  const [gifResults, setGifResults] = useState<GiphyStickerResult[]>([]);
+  const [selectedGif, setSelectedGif] = useState<GiphyStickerResult | null>(null);
+
   const resetCreator = () => {
     setLabel('');
     setEmojiInput('');
     setPhotoPreview(undefined);
     setAudioUrl(undefined);
+    setSelectedGif(null);
+    setGifQuery('');
+    setGifResults([]);
     setCreatorOpen(false);
+  };
+
+  const runGifSearch = async (term: string) => {
+    if (!term.trim()) return;
+    setGifLoading(true);
+    try {
+      const list = await searchGiphyStickers(term, 12);
+      setGifResults(list);
+    } finally {
+      setGifLoading(false);
+    }
+  };
+
+  const handleSaveGifSticker = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedGif) return;
+    onCreateSticker(
+      label.trim() || selectedGif.title.slice(0, 22) || 'GIF',
+      selectedGif.fullUrl,
+      'image',
+      audioUrl
+    );
+    resetCreator();
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,7 +199,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
         })}
       </div>
 
-      {/* Bottom sheet para crear sticker nuevo (con audio opcional estilo WhatsApp) */}
+      {/* Bottom sheet para crear sticker nuevo (GIF animado, Foto o Emoji + audio opcional) */}
       {creatorOpen && (
         <div
           onClick={resetCreator}
@@ -180,7 +221,16 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
               </button>
             </div>
 
-            <div className="subtle-surface grid grid-cols-2 rounded-full p-1">
+            <div className="subtle-surface grid grid-cols-3 rounded-full p-1">
+              <button
+                type="button"
+                onClick={() => setCreatorTab('gif')}
+                className={`rounded-full py-1.5 text-xs font-semibold transition ${
+                  creatorTab === 'gif' ? 'accent-btn' : 'opacity-70'
+                }`}
+              >
+                ✨ GIF
+              </button>
               <button
                 type="button"
                 onClick={() => setCreatorTab('photo')}
@@ -188,7 +238,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                   creatorTab === 'photo' ? 'accent-btn' : 'opacity-70'
                 }`}
               >
-                Foto / meme
+                Foto
               </button>
               <button
                 type="button"
@@ -201,14 +251,132 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
               </button>
             </div>
 
-            {creatorTab === 'photo' ? (
+            {/* TAB GIF ANIMADO TRANSPARENTE (GIPHY STICKERS) */}
+            {creatorTab === 'gif' && (
+              <form onSubmit={handleSaveGifSticker} className="space-y-3.5">
+                {!isGiphyConfigured ? (
+                  <p className="subtle-surface rounded-2xl p-3 text-xs opacity-75">
+                    Configura <code>VITE_GIPHY_API_KEY</code> para buscar stickers GIF animados.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex gap-2">
+                      <div className="subtle-surface relative flex-1 rounded-full">
+                        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
+                        <input
+                          type="text"
+                          value={gifQuery}
+                          onChange={(e) => setGifQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              void runGifSearch(gifQuery);
+                            }
+                          }}
+                          placeholder="Snoopy, Kuromi, Hello Kitty, anime..."
+                          className="h-10 w-full rounded-full bg-transparent pr-3 pl-9 text-xs outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={gifLoading || !gifQuery.trim()}
+                        onClick={() => void runGifSearch(gifQuery)}
+                        className="accent-btn h-10 rounded-full px-4 text-xs font-semibold disabled:opacity-45"
+                      >
+                        {gifLoading ? '...' : 'Buscar'}
+                      </button>
+                    </div>
+
+                    <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                      {GIF_CHIPS.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => {
+                            setGifQuery(chip);
+                            void runGifSearch(chip);
+                          }}
+                          className="subtle-surface shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold capitalize opacity-80 hover:opacity-100"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+
+                    {gifResults.length > 0 && (
+                      <div className="grid max-h-48 grid-cols-4 gap-2 overflow-y-auto pr-0.5">
+                        {gifResults.map((item) => {
+                          const active = selectedGif?.id === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedGif(item);
+                                if (!label.trim()) setLabel(item.title.slice(0, 20));
+                              }}
+                              className={`subtle-surface flex h-16 items-center justify-center rounded-2xl p-1.5 transition active:scale-95 ${
+                                active ? 'ring-2 ring-amber-500' : ''
+                              }`}
+                            >
+                              <img
+                                src={item.previewUrl}
+                                alt={item.title}
+                                className="h-13 w-13 object-contain"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {selectedGif && (
+                      <div className="space-y-3 border-t ink-divider pt-3">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={selectedGif.previewUrl}
+                            alt={selectedGif.title}
+                            className="h-14 w-14 shrink-0 object-contain"
+                          />
+                          <input
+                            type="text"
+                            value={label}
+                            onChange={(e) => setLabel(e.target.value)}
+                            placeholder="Nombre del sticker"
+                            className="flex-1 rounded-xl border border-black/15 bg-transparent px-3 py-2 text-xs outline-none"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-semibold opacity-65">
+                            Audio del sticker (opcional)
+                          </span>
+                          <VoiceRecorder value={audioUrl} onChange={setAudioUrl} />
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="accent-btn inline-flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-xs font-semibold"
+                        >
+                          <Sparkles className="h-4 w-4" />
+                          Guardar GIF en nuestra colección
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </form>
+            )}
+
+            {/* TAB FOTO */}
+            {creatorTab === 'photo' && (
               <form onSubmit={handleSavePhotoSticker} className="space-y-3.5">
                 <div className="flex items-center gap-3">
                   {photoPreview ? (
                     <img
                       src={photoPreview}
                       alt="Sticker"
-                      className="sticker-image-cutout h-16 w-16 shrink-0 object-cover"
+                      className="sticker-image-cutout h-16 w-16 shrink-0 object-contain"
                     />
                   ) : null}
                   <label className="subtle-surface inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 text-xs font-semibold">
@@ -231,7 +399,6 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                   className="w-full rounded-xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm outline-none"
                 />
 
-                {/* Audio opcional para el sticker */}
                 <div className="space-y-1">
                   <span className="text-[11px] font-semibold opacity-65">
                     Audio del sticker (opcional, suena al tocarlo)
@@ -248,7 +415,10 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                   Guardar sticker
                 </button>
               </form>
-            ) : (
+            )}
+
+            {/* TAB EMOJI */}
+            {creatorTab === 'emoji' && (
               <form onSubmit={handleAddEmoji} className="space-y-3.5">
                 <div className="flex gap-2">
                   <input
