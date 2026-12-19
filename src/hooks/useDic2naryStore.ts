@@ -545,6 +545,55 @@ export function useDic2naryStore(spaceId: string | null) {
     }));
   }, [updateState]);
 
+  const voteHearMeOut = useCallback(
+    (
+      candidate: {
+        id: string;
+        name: string;
+        subtitle: string;
+        imageUrl: string;
+        category: 'anime' | 'cartoon' | 'celeb';
+      },
+      vote: 'smash' | 'pass',
+      note?: string
+    ) => {
+      updateState((prev) => {
+        const list = prev.hearMeOut ?? [];
+        const existing = list.find((item) => item.id === candidate.id);
+        const trimmedNote = note?.trim();
+
+        if (existing) {
+          return {
+            ...prev,
+            hearMeOut: list.map((item) =>
+              item.id === candidate.id
+                ? {
+                    ...item,
+                    votes: { ...item.votes, [activeUserId]: vote },
+                    notes: trimmedNote
+                      ? { ...(item.notes ?? {}), [activeUserId]: trimmedNote }
+                      : item.notes,
+                  }
+                : item
+            ),
+          };
+        }
+
+        const created = {
+          ...candidate,
+          votes: { [activeUserId]: vote },
+          notes: trimmedNote ? { [activeUserId]: trimmedNote } : undefined,
+          addedAt: new Date().toISOString(),
+        };
+        return {
+          ...prev,
+          hearMeOut: [created, ...list].slice(0, 120),
+        };
+      });
+    },
+    [activeUserId, updateState]
+  );
+
   const exportBackupJson = useCallback(() => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -587,6 +636,7 @@ export function useDic2naryStore(spaceId: string | null) {
     feedMascot,
     sendMascotMessage,
     setTamagotchiPet,
+    voteHearMeOut,
     nextWeeklyPrompt,
     exportBackupJson,
     resetDemo,

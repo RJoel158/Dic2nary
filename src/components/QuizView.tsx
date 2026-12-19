@@ -1,15 +1,34 @@
 import React, { useMemo, useState } from 'react';
-import { Award, CheckCircle2, RefreshCw, Sparkles, XCircle } from 'lucide-react';
-import type { UserId, UserProfile, WordEntry } from '../types';
+import { Award, CheckCircle2, Flame, RefreshCw, Sparkles, XCircle } from 'lucide-react';
+import type {
+  HearMeOutItem,
+  HearMeOutVote,
+  UserId,
+  UserProfile,
+  WordEntry,
+} from '../types';
+import type { HearMeOutCandidate } from '../lib/hearMeOutCatalog';
+import { HearMeOutGame } from './HearMeOutGame';
 
 interface QuizViewProps {
   words: WordEntry[];
   users: Record<UserId, UserProfile>;
+  activeUserId: UserId;
+  hearMeOutItems: HearMeOutItem[];
+  onVoteHearMeOut: (candidate: HearMeOutCandidate, vote: HearMeOutVote, note?: string) => void;
 }
 
+type GameTab = 'hearmeout' | 'quiz';
 type QuizMode = 'guess-term' | 'guess-author';
 
-export const QuizView: React.FC<QuizViewProps> = ({ words, users }) => {
+export const QuizView: React.FC<QuizViewProps> = ({
+  words,
+  users,
+  activeUserId,
+  hearMeOutItems,
+  onVoteHearMeOut,
+}) => {
+  const [gameTab, setGameTab] = useState<GameTab>('hearmeout');
   const [mode, setMode] = useState<QuizMode>('guess-term');
   const [round, setRound] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -31,14 +50,75 @@ export const QuizView: React.FC<QuizViewProps> = ({ words, users }) => {
     return list.sort((a, b) => ((a.length + round) % 5) - ((b.length + round) % 5));
   }, [currentWord, words, round]);
 
+  if (gameTab === 'hearmeout') {
+    return (
+      <div className="animate-page-enter flex flex-1 flex-col space-y-5">
+        <div className="space-y-3 border-b ink-divider pb-4">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="font-heading text-4xl font-bold tracking-tight">Juego</h1>
+            <div className="subtle-surface inline-flex rounded-full p-0.5">
+              <button
+                type="button"
+                onClick={() => setGameTab('hearmeout')}
+                className="accent-btn inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold"
+              >
+                <Flame className="h-3 w-3" />
+                Hear Me Out
+              </button>
+              <button
+                type="button"
+                onClick={() => setGameTab('quiz')}
+                className="rounded-full px-3 py-1 text-[11px] font-semibold opacity-70 hover:opacity-100"
+              >
+                Quiz
+              </button>
+            </div>
+          </div>
+          <p className="text-xs opacity-65">
+            Smash o Pass con personajes y famosos al azar · descubre los gustos de cada uno
+          </p>
+        </div>
+
+        <HearMeOutGame
+          items={hearMeOutItems}
+          users={users}
+          activeUserId={activeUserId}
+          onVote={onVoteHearMeOut}
+        />
+      </div>
+    );
+  }
+
   if (words.length < 2) {
     return (
-      <div className="animate-page-enter flex flex-1 flex-col items-center justify-center py-16 text-center">
-        <Sparkles className="mb-3 h-7 w-7 opacity-55" />
-        <h2 className="font-heading text-3xl font-bold">Mini-Quiz</h2>
-        <p className="mt-2 max-w-xs text-sm opacity-70">
-          Agreguen al menos 2 palabras al diccionario para empezar a jugar.
-        </p>
+      <div className="animate-page-enter flex flex-1 flex-col space-y-5">
+        <div className="flex items-center justify-between gap-2 border-b ink-divider pb-4">
+          <h1 className="font-heading text-4xl font-bold tracking-tight">Juego</h1>
+          <div className="subtle-surface inline-flex rounded-full p-0.5">
+            <button
+              type="button"
+              onClick={() => setGameTab('hearmeout')}
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold opacity-70 hover:opacity-100"
+            >
+              <Flame className="h-3 w-3" />
+              Hear Me Out
+            </button>
+            <button
+              type="button"
+              onClick={() => setGameTab('quiz')}
+              className="accent-btn rounded-full px-3 py-1 text-[11px] font-semibold"
+            >
+              Quiz
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
+          <Sparkles className="mb-3 h-7 w-7 opacity-55" />
+          <h2 className="font-heading text-3xl font-bold">Mini-Quiz</h2>
+          <p className="mt-2 max-w-xs text-sm opacity-70">
+            Agreguen al menos 2 palabras al diccionario para empezar a jugar.
+          </p>
+        </div>
       </div>
     );
   }
@@ -66,12 +146,31 @@ export const QuizView: React.FC<QuizViewProps> = ({ words, users }) => {
     <div className="animate-page-enter flex flex-1 flex-col justify-between space-y-6">
       {/* Cabecera minimalista + selector de modo */}
       <div className="space-y-4 border-b ink-divider pb-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h1 className="font-heading text-4xl font-bold tracking-tight">Juego</h1>
-          <span className="accent-soft-badge inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold">
-            <Award className="h-4 w-4" />
-            {score}/{answeredCount}
-          </span>
+          <div className="flex items-center gap-2">
+            <div className="subtle-surface inline-flex rounded-full p-0.5">
+              <button
+                type="button"
+                onClick={() => setGameTab('hearmeout')}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold opacity-70 hover:opacity-100"
+              >
+                <Flame className="h-3 w-3" />
+                Hear Me Out
+              </button>
+              <button
+                type="button"
+                onClick={() => setGameTab('quiz')}
+                className="accent-btn rounded-full px-2.5 py-1 text-[11px] font-semibold"
+              >
+                Quiz
+              </button>
+            </div>
+            <span className="accent-soft-badge inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
+              <Award className="h-3.5 w-3.5" />
+              {score}/{answeredCount}
+            </span>
+          </div>
         </div>
 
         <div className="flex gap-4 text-xs font-semibold">

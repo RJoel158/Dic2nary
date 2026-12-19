@@ -528,7 +528,13 @@ export function App() {
 
         {tab === 'quiz' && (
           <Suspense fallback={<div className="py-16 text-center text-xs opacity-55">Cargando...</div>}>
-            <QuizView words={state.words} users={state.users} />
+            <QuizView
+              words={state.words}
+              users={state.users}
+              activeUserId={activeUserId}
+              hearMeOutItems={state.hearMeOut ?? []}
+              onVoteHearMeOut={store.voteHearMeOut}
+            />
           </Suspense>
         )}
       </main>

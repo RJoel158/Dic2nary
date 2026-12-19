@@ -161,6 +161,20 @@ export interface MascotState {
   messageHistory?: MascotMessage[];
 }
 
+export type HearMeOutCategory = 'mixed' | 'anime' | 'cartoon' | 'celeb';
+export type HearMeOutVote = 'smash' | 'pass';
+
+export interface HearMeOutItem {
+  id: string;
+  name: string;
+  subtitle: string;
+  imageUrl: string;
+  category: Exclude<HearMeOutCategory, 'mixed'>;
+  votes: Partial<Record<UserId, HearMeOutVote>>;
+  notes?: Partial<Record<UserId, string>>;
+  addedAt: string;
+}
+
 export interface AppState {
   users: Record<UserId, UserProfile>;
   theme: ThemeConfig;
@@ -170,6 +184,7 @@ export interface AppState {
   postIts: PostIt[];
   doodleDataUrl?: string;
   mascot?: MascotState;
+  hearMeOut?: HearMeOutItem[];
   weeklyPromptIndex: number;
   updatedAt: string;
   lastClientId?: string;
