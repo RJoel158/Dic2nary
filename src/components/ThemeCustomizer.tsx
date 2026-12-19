@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
 import { buildInviteUrl, uploadMediaFile } from '../lib/supabase';
+import { sendTestNotification } from '../lib/notifications';
 import type { PaletteId, TamagotchiPet, ThemeConfig, UserId, UserProfile } from '../types';
 import { CharacterThemePicker } from './CharacterThemePicker';
 import { TamagotchiPicker } from './TamagotchiPicker';
@@ -467,19 +468,29 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
               )}
 
               {notifPermission !== 'unsupported' && (
-                <button
-                  type="button"
-                  disabled={notifPermission === 'granted'}
-                  onClick={() => void onRequestNotifications()}
-                  className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-semibold transition ${
-                    notifPermission === 'granted' ? 'accent-soft-badge' : 'subtle-surface hover:brightness-95'
-                  }`}
-                >
-                  <Bell className="h-4 w-4" />
-                  {notifPermission === 'granted'
-                    ? 'Notificaciones del Tamagotchi activas ✓'
-                    : 'Activar notificaciones del Tamagotchi'}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={notifPermission === 'granted'}
+                    onClick={() => void onRequestNotifications()}
+                    className={`inline-flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-xs font-semibold transition ${
+                      notifPermission === 'granted' ? 'accent-soft-badge' : 'subtle-surface hover:brightness-95'
+                    }`}
+                  >
+                    <Bell className="h-4 w-4" />
+                    {notifPermission === 'granted'
+                      ? 'Notificaciones activas ✓'
+                      : 'Activar notificaciones'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void sendTestNotification(pet?.name)}
+                    className="subtle-surface inline-flex items-center justify-center rounded-2xl px-3.5 py-3 text-xs font-semibold transition hover:brightness-95 active:scale-95"
+                    title="Probar sonido personalizado"
+                  >
+                    Probar 🔊
+                  </button>
+                </div>
               )}
 
               {biometricSupported && (
