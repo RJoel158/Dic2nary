@@ -127,17 +127,17 @@ body {
   color: var(--accent);
 }
 
-/* Sticker efecto vinilo */
+/* Sticker efecto limpio sin bordes blancos */
 .sticker-cutout {
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.16));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.14));
   user-select: none;
   touch-action: none;
 }
 
 .sticker-image-cutout {
-  border: 3px solid #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  border: none;
+  border-radius: 12px;
+  background: transparent;
 }
 
 /* Transiciones fluidas tipo paso de página */

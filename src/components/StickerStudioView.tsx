@@ -136,7 +136,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                     <img
                       src={stk.content}
                       alt={stk.label}
-                      className="sticker-image-cutout h-14 w-14 object-cover"
+                      className="sticker-image-cutout h-14 w-14 object-contain"
                     />
                   )}
                 </div>

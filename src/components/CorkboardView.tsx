@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   Check,
   Dice5,
   Plus,
@@ -88,7 +87,6 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
   onNextPrompt,
   onOpenWord,
   onQuickAddWord,
-  onGoDictionary,
   onPlaceSticker,
   onUpdateSticker,
   onRemoveSticker,
@@ -256,8 +254,20 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
                 }`}
               >
                 <Sticker className="h-4 w-4" />
-                {editStickers ? 'Terminar stickers' : 'Decorar portada'}
+                {editStickers ? 'Ocultar stickers' : 'Pegar sticker'}
               </button>
+
+              {corkboardStickers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => corkboardStickers.forEach((s) => onRemoveSticker(s.id))}
+                  className="subtle-surface inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-rose-600 transition active:scale-95"
+                  title="Quitar todos los stickers de la portada"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Limpiar ({corkboardStickers.length})
+                </button>
+              )}
 
               {spaceId && (
                 <button
@@ -494,35 +504,28 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
         </div>
       )}
 
-      {/* PANTALLA 4: GARABATO DIRECTO EN LA PÁGINA */}
+      {/* PANTALLA 4: PIZARRA A PANTALLA COMPLETA (2400×2400 CON BARRA LATERAL) */}
       {step === 3 && (
-        <div
-          key="step-3"
-          className="animate-page-enter flex flex-1 flex-col justify-center space-y-4 py-2"
-        >
-          <div>
-            <h2 className="font-heading text-3xl font-bold">Deja un garabato</h2>
-            <p className="mt-1 text-xs opacity-65">
-              Dibuja algo rápido sobre esta hoja; se sincroniza en vivo para los dos.
-            </p>
-          </div>
-          <DoodlePad initialDataUrl={doodleDataUrl} onSave={onSaveDoodle} />
-        </div>
+        <DoodlePad
+          initialDataUrl={doodleDataUrl}
+          onSave={onSaveDoodle}
+          onBack={() => setStep(2)}
+        />
       )}
 
-      {/* Pie de navegación del Walkthrough (pasar página) */}
-      <div className="mt-8 flex items-center justify-between border-t ink-divider pt-4">
-        <button
-          type="button"
-          onClick={() => setStep((s) => Math.max(0, s - 1))}
-          disabled={step === 0}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold opacity-75 transition hover:opacity-100 disabled:invisible"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Anterior
-        </button>
+      {/* Pie de navegación del Walkthrough (oculto en pizarra full-screen para no estorbar) */}
+      {step < 3 && (
+        <div className="mt-8 mb-6 flex items-center justify-between border-t ink-divider pt-4">
+          <button
+            type="button"
+            onClick={() => setStep((s) => Math.max(0, s - 1))}
+            disabled={step === 0}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold opacity-75 transition hover:opacity-100 disabled:invisible"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Anterior
+          </button>
 
-        {step < STEPS.length - 1 ? (
           <button
             type="button"
             onClick={() => {
@@ -534,17 +537,8 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
             Siguiente: {STEPS[step + 1].label}
             <ArrowRight className="h-4 w-4" />
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onGoDictionary}
-            className="accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-xs font-semibold shadow-sm"
-          >
-            <BookOpen className="h-4 w-4" />
-            Abrir diccionario A–Z
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Bottom sheet: editar mood */}
       {moodSheetOpen && (

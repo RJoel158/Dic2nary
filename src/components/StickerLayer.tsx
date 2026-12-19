@@ -5,7 +5,7 @@ import type { PlacedSticker, StickerAsset } from '../types';
 interface StickerLayerProps {
   stickers: PlacedSticker[];
   library: StickerAsset[];
-  editable: boolean;
+  editable?: boolean;
   onUpdate: (id: string, patch: Partial<PlacedSticker>) => void;
   onRemove: (id: string) => void;
 }
@@ -13,7 +13,6 @@ interface StickerLayerProps {
 export const StickerLayer: React.FC<StickerLayerProps> = ({
   stickers,
   library,
-  editable,
   onUpdate,
   onRemove,
 }) => {
@@ -26,6 +25,7 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
     pointerId: number;
     offsetX: number;
     offsetY: number;
+    moved: boolean;
   } | null>(null);
 
   const assetMap = new Map(library.map((a) => [a.id, a]));
@@ -43,7 +43,6 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent, sticker: PlacedSticker) => {
-    if (!editable) return;
     e.stopPropagation();
     const container = containerRef.current;
     if (!container) return;
@@ -57,6 +56,7 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
       pointerId: e.pointerId,
       offsetX: e.clientX - rect.left - currentX,
       offsetY: e.clientY - rect.top - currentY,
+      moved: false,
     };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setSelectedId(sticker.id);
@@ -68,6 +68,7 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
     const container = containerRef.current;
     if (!drag || !container || drag.pointerId !== e.pointerId) return;
 
+    drag.moved = true;
     const rect = container.getBoundingClientRect();
     const rawX = ((e.clientX - rect.left - drag.offsetX) / rect.width) * 100;
     const rawY = ((e.clientY - rect.top - drag.offsetY) / rect.height) * 100;
@@ -77,8 +78,12 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
     onUpdate(drag.id, { x, y });
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (draggingRef.current?.pointerId === e.pointerId) {
+  const handlePointerUp = (e: React.PointerEvent, sticker: PlacedSticker, asset: StickerAsset) => {
+    const drag = draggingRef.current;
+    if (drag?.pointerId === e.pointerId) {
+      if (!drag.moved && asset.audioUrl) {
+        playStickerAudio(sticker.id, asset.audioUrl);
+      }
       draggingRef.current = null;
     }
   };
@@ -87,14 +92,12 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
     <div
       ref={containerRef}
       onClick={() => setSelectedId(null)}
-      className={`absolute inset-0 overflow-hidden rounded-2xl ${
-        editable ? 'pointer-events-auto' : 'pointer-events-none'
-      }`}
+      className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
     >
       {stickers.map((sticker) => {
         const asset = assetMap.get(sticker.assetId);
         if (!asset) return null;
-        const isSelected = editable && selectedId === sticker.id;
+        const isSelected = selectedId === sticker.id;
         const hasAudio = Boolean(asset.audioUrl);
         const isPlaying = playingId === sticker.id;
 
@@ -104,34 +107,33 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
             style={{
               left: `${sticker.x}%`,
               top: `${sticker.y}%`,
-              zIndex: 10 + (sticker.zIndex % 50),
+              zIndex: 25 + (sticker.zIndex % 30),
               transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) scale(${
                 isPlaying ? sticker.scale * 1.14 : sticker.scale
               })`,
             }}
             onPointerDown={(e) => handlePointerDown(e, sticker)}
             onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
+            onPointerUp={(e) => handlePointerUp(e, sticker, asset)}
             onClick={(e) => {
-              if (editable) {
-                e.stopPropagation();
-                setSelectedId(sticker.id);
-              } else if (hasAudio && asset.audioUrl) {
-                e.stopPropagation();
-                playStickerAudio(sticker.id, asset.audioUrl);
-              }
+              e.stopPropagation();
+              setSelectedId((cur) => (cur === sticker.id ? null : sticker.id));
             }}
-            className={`sticker-cutout absolute transition-transform duration-150 ${
-              editable
-                ? 'pointer-events-auto cursor-grab active:cursor-grabbing'
-                : hasAudio
-                  ? 'pointer-events-auto cursor-pointer'
-                  : ''
-            } ${isSelected ? 'ring-2 ring-amber-500 ring-offset-2 rounded-xl' : ''}`}
-            title={hasAudio ? `${asset.label} (toca para escuchar)` : asset.label}
+            className={`sticker-cutout pointer-events-auto absolute cursor-grab transition-transform duration-150 active:cursor-grabbing ${
+              isSelected ? 'ring-2 ring-amber-500/70 ring-offset-2 rounded-xl' : ''
+            }`}
+            title={
+              hasAudio
+                ? `${asset.label} · arrastra para mover o toca para escuchar`
+                : `${asset.label} · arrastra para mover o toca para editar`
+            }
           >
             {asset.kind === 'emoji' ? (
-              <span className={`block text-4xl leading-none select-none ${isPlaying ? 'animate-bounce' : ''}`}>
+              <span
+                className={`block text-4xl leading-none select-none ${
+                  isPlaying ? 'animate-bounce' : ''
+                }`}
+              >
                 {asset.content}
               </span>
             ) : (
@@ -139,13 +141,12 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
                 src={asset.content}
                 alt={asset.label}
                 draggable={false}
-                className={`sticker-image-cutout h-16 w-16 object-cover select-none ${
+                className={`sticker-image-cutout h-16 w-16 object-contain select-none ${
                   isPlaying ? 'animate-bounce' : ''
                 }`}
               />
             )}
 
-            {/* Indicador discreto de sticker con audio */}
             {hasAudio && !isSelected && (
               <span
                 className={`accent-btn absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full shadow ${
@@ -160,8 +161,10 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
               <div
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
-                style={{ transform: `rotate(${-sticker.rotation}deg) scale(${1 / sticker.scale})` }}
-                className="absolute -top-10 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-neutral-900/90 px-2 py-1 text-white shadow-lg"
+                style={{
+                  transform: `rotate(${-sticker.rotation}deg) scale(${1 / sticker.scale})`,
+                }}
+                className="absolute -top-11 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-neutral-900/92 px-2 py-1 text-white shadow-lg"
               >
                 {hasAudio && asset.audioUrl && (
                   <button
@@ -192,7 +195,9 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    onUpdate(sticker.id, { scale: Math.max(0.6, Number((sticker.scale - 0.15).toFixed(2))) })
+                    onUpdate(sticker.id, {
+                      scale: Math.max(0.55, Number((sticker.scale - 0.15).toFixed(2))),
+                    })
                   }
                   className="p-1 hover:text-amber-300"
                   title="Reducir"
@@ -202,7 +207,9 @@ export const StickerLayer: React.FC<StickerLayerProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    onUpdate(sticker.id, { scale: Math.min(2.1, Number((sticker.scale + 0.15).toFixed(2))) })
+                    onUpdate(sticker.id, {
+                      scale: Math.min(2.2, Number((sticker.scale + 0.15).toFixed(2))),
+                    })
                   }
                   className="p-1 hover:text-amber-300"
                   title="Agrandar"
