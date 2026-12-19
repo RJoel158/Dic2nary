@@ -22,7 +22,9 @@ interface AuthGateProps {
   sessionEmail?: string | null;
   biometricSupported: boolean;
   biometricEnabled: boolean;
+  isPasswordRecovery?: boolean;
   onUnlocked: () => void;
+  onPasswordRecoveryDone?: () => void;
   onBiometricEnabledChange: (enabled: boolean) => void;
 }
 
@@ -34,10 +36,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   sessionEmail,
   biometricSupported,
   biometricEnabled,
+  isPasswordRecovery = false,
   onUnlocked,
+  onPasswordRecoveryDone,
   onBiometricEnabledChange,
 }) => {
-  const [mode, setMode] = useState<'login' | 'signup'>(inviteTitle ? 'signup' : 'login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>(inviteTitle ? 'signup' : 'login');
   const [showPasswordForm, setShowPasswordForm] = useState(!hasActiveSession || !biometricEnabled);
   const [email, setEmail] = useState(sessionEmail ?? '');
   const [password, setPassword] = useState('');
@@ -76,6 +80,24 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     setBusy(true);
 
     try {
+      if (isPasswordRecovery) {
+        const { error: updErr } = await supabase.auth.updateUser({ password });
+        if (updErr) throw updErr;
+        setInfo('¡Contraseña actualizada! Ya puedes entrar.');
+        onPasswordRecoveryDone?.();
+        onUnlocked();
+        return;
+      }
+
+      if (mode === 'reset') {
+        const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: getPublicAppOrigin(),
+        });
+        if (resetErr) throw resetErr;
+        setInfo('Te enviamos un enlace de recuperación a tu correo. Ábrelo para elegir una nueva contraseña.');
+        return;
+      }
+
       if (mode === 'login') {
         const { data, error: signInErr } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -258,40 +280,86 @@ export const AuthGate: React.FC<AuthGateProps> = ({
 
               {/* Inputs táctiles amplios (52px) con foco suave */}
               <div className="space-y-3">
-                <div className="subtle-surface flex h-13 items-center gap-3 rounded-2xl px-4 focus-within:ring-2 focus-within:ring-amber-500/60">
-                  <Mail className="h-4 w-4 shrink-0 opacity-50" />
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Tu correo electrónico"
-                    className="h-full w-full bg-transparent text-sm font-medium outline-none placeholder:opacity-50"
-                  />
-                </div>
+                {!isPasswordRecovery && (
+                  <div className="subtle-surface flex h-13 items-center gap-3 rounded-2xl px-4 focus-within:ring-2 focus-within:ring-amber-500/60">
+                    <Mail className="h-4 w-4 shrink-0 opacity-50" />
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Tu correo electrónico"
+                      className="h-full w-full bg-transparent text-sm font-medium outline-none placeholder:opacity-50"
+                    />
+                  </div>
+                )}
 
-                <div className="subtle-surface flex h-13 items-center gap-3 rounded-2xl px-4 focus-within:ring-2 focus-within:ring-amber-500/60">
-                  <Lock className="h-4 w-4 shrink-0 opacity-50" />
-                  <input
-                    type={showPass ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Contraseña (mín. 6 caracteres)"
-                    className="h-full w-full bg-transparent text-sm font-medium outline-none placeholder:opacity-50"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass((v) => !v)}
-                    className="rounded-full p-1 opacity-55 hover:opacity-100"
-                    aria-label={showPass ? 'Ocultar contraseña' : 'Ver contraseña'}
-                  >
-                    {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
+                {mode !== 'reset' && (
+                  <div className="subtle-surface flex h-13 items-center gap-3 rounded-2xl px-4 focus-within:ring-2 focus-within:ring-amber-500/60">
+                    <Lock className="h-4 w-4 shrink-0 opacity-50" />
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      autoComplete={
+                        isPasswordRecovery
+                          ? 'new-password'
+                          : mode === 'login'
+                            ? 'current-password'
+                            : 'new-password'
+                      }
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={
+                        isPasswordRecovery
+                          ? 'Tu nueva contraseña (mín. 6 caracteres)'
+                          : 'Contraseña (mín. 6 caracteres)'
+                      }
+                      className="h-full w-full bg-transparent text-sm font-medium outline-none placeholder:opacity-50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      className="rounded-full p-1 opacity-55 hover:opacity-100"
+                      aria-label={showPass ? 'Ocultar contraseña' : 'Ver contraseña'}
+                    >
+                      {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                )}
+
+                {!isPasswordRecovery && mode === 'login' && (
+                  <div className="text-right">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('reset');
+                        setError(null);
+                        setInfo(null);
+                      }}
+                      className="text-xs font-semibold opacity-65 underline underline-offset-4 hover:opacity-100"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </button>
+                  </div>
+                )}
+
+                {!isPasswordRecovery && mode === 'reset' && (
+                  <div className="text-right">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('login');
+                        setError(null);
+                        setInfo(null);
+                      }}
+                      className="text-xs font-semibold opacity-65 underline underline-offset-4 hover:opacity-100"
+                    >
+                      Volver a iniciar sesión
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Toggle de huella / Face ID */}
@@ -333,9 +401,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               >
                 {busy
                   ? 'Conectando...'
-                  : mode === 'login'
-                    ? 'Abrir nuestro diccionario'
-                    : 'Crear mi cuenta'}
+                  : isPasswordRecovery
+                    ? 'Guardar nueva contraseña'
+                    : mode === 'reset'
+                      ? 'Enviar enlace de recuperación'
+                      : mode === 'login'
+                        ? 'Abrir nuestro diccionario'
+                        : 'Crear mi cuenta'}
                 <ArrowRight className="h-4 w-4" />
               </button>
 

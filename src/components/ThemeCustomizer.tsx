@@ -2,24 +2,38 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bell,
+  BookOpen,
   Camera,
   Check,
+  ChevronDown,
   Copy,
   Download,
   Fingerprint,
+  KeyRound,
   LogOut,
   Palette,
+  Plus,
   RotateCcw,
   Share2,
   Smartphone,
   Sparkles,
+  Trash2,
   Type,
   User,
   X,
 } from 'lucide-react';
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
 import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
-import { buildInviteUrl, uploadMediaFile } from '../lib/supabase';
+import {
+  buildInviteUrl,
+  extractJoinCode,
+  fetchSpaceSummary,
+  generateSpaceCode,
+  getPublicAppOrigin,
+  supabase,
+  uploadMediaFile,
+  type UserMembershipWithMeta,
+} from '../lib/supabase';
 import { sendTestNotification } from '../lib/notifications';
 import type { PaletteId, TamagotchiPet, ThemeConfig, UserId, UserProfile } from '../types';
 import { CharacterThemePicker } from './CharacterThemePicker';
@@ -40,6 +54,11 @@ interface ThemeCustomizerProps {
   onResetDemo: () => void;
   authEmail?: string | null;
   spaceId?: string | null;
+  memberships?: UserMembershipWithMeta[];
+  onSwitchSpace?: (spaceId: string, role: UserId) => void;
+  onCreateSpace?: (newSpaceId: string, title: string) => Promise<void>;
+  onJoinSpace?: (targetSpaceId: string) => Promise<void>;
+  onLeaveSpace?: (targetSpaceId: string) => Promise<void>;
   biometricSupported: boolean;
   biometricEnabled: boolean;
   onToggleBiometric: () => Promise<void>;
@@ -68,6 +87,11 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   onResetDemo,
   authEmail,
   spaceId,
+  memberships = [],
+  onSwitchSpace,
+  onCreateSpace,
+  onJoinSpace,
+  onLeaveSpace,
   biometricSupported,
   biometricEnabled,
   onToggleBiometric,
@@ -93,6 +117,21 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   const [otherNicknameDraft, setOtherNicknameDraft] = useState(otherProfile.nickname ?? '');
   const [uploadingFor, setUploadingFor] = useState<UserId | null>(null);
   const [bioBusy, setBioBusy] = useState(false);
+
+  // Manejo de sesión (correo / contraseña / recuperación)
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMsg, setAuthMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  // Administración de múltiples diccionarios
+  const [newDictMode, setNewDictMode] = useState<'none' | 'create' | 'join'>('none');
+  const [newDictTitle, setNewDictTitle] = useState('');
+  const [joinInput, setJoinInput] = useState('');
+  const [dictBusy, setDictBusy] = useState(false);
+  const [dictErr, setDictErr] = useState<string | null>(null);
+
   const { dragHandlers, sheetStyle } = useSwipeToDismiss(onClose);
 
   // Sincronizar borradores solo al abrir el sheet para evitar saltos mientras se escribe
@@ -495,10 +534,319 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                 </div>
               )}
 
+              {/* Administración de todos tus diccionarios */}
+              {authEmail && onSwitchSpace && (
+                <div className="subtle-surface space-y-2.5 rounded-2xl p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                      <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                      Mis diccionarios ({memberships.length})
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDictErr(null);
+                          setNewDictMode((m) => (m === 'create' ? 'none' : 'create'));
+                        }}
+                        className="card-surface inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Nuevo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDictErr(null);
+                          setNewDictMode((m) => (m === 'join' ? 'none' : 'join'));
+                        }}
+                        className="card-surface rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                      >
+                        Unirme
+                      </button>
+                    </div>
+                  </div>
+
+                  {newDictMode === 'create' && onCreateSpace && (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!newDictTitle.trim()) return;
+                        setDictBusy(true);
+                        setDictErr(null);
+                        try {
+                          await onCreateSpace(generateSpaceCode(), newDictTitle.trim());
+                          setNewDictTitle('');
+                          setNewDictMode('none');
+                          onClose();
+                        } finally {
+                          setDictBusy(false);
+                        }
+                      }}
+                      className="flex gap-1.5"
+                    >
+                      <input
+                        type="text"
+                        value={newDictTitle}
+                        onChange={(e) => setNewDictTitle(e.target.value)}
+                        placeholder="Nombre del nuevo diccionario..."
+                        className="card-surface h-9 flex-1 rounded-xl px-3 text-xs outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={dictBusy || !newDictTitle.trim()}
+                        className="accent-btn h-9 rounded-xl px-3 text-xs font-semibold disabled:opacity-45"
+                      >
+                        Crear
+                      </button>
+                    </form>
+                  )}
+
+                  {newDictMode === 'join' && onJoinSpace && (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const code = extractJoinCode(joinInput);
+                        if (!code) return;
+                        setDictBusy(true);
+                        setDictErr(null);
+                        try {
+                          const summary = await fetchSpaceSummary(code);
+                          if (!summary.exists) {
+                            setDictErr('No encontramos un diccionario con ese código.');
+                            return;
+                          }
+                          await onJoinSpace(code);
+                          setJoinInput('');
+                          setNewDictMode('none');
+                          onClose();
+                        } finally {
+                          setDictBusy(false);
+                        }
+                      }}
+                      className="space-y-1.5"
+                    >
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={joinInput}
+                          onChange={(e) => setJoinInput(e.target.value)}
+                          placeholder="Pega el link o código dic-..."
+                          className="card-surface h-9 flex-1 rounded-xl px-3 text-xs outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={dictBusy || !joinInput.trim()}
+                          className="accent-btn h-9 rounded-xl px-3 text-xs font-semibold disabled:opacity-45"
+                        >
+                          Entrar
+                        </button>
+                      </div>
+                      {dictErr && <p className="text-[11px] text-rose-600">{dictErr}</p>}
+                    </form>
+                  )}
+
+                  <div className="space-y-1.5">
+                    {memberships.map((m) => {
+                      const active = m.space_id === spaceId;
+                      return (
+                        <div
+                          key={m.space_id}
+                          className={`card-surface flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${
+                            active ? 'ring-2 ring-amber-500/70' : ''
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onSwitchSpace(m.space_id, m.role)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-xs font-bold">{m.title}</span>
+                              {active && (
+                                <span className="accent-soft-badge shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold">
+                                  Activo
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] opacity-60">
+                              {m.wordCount} {m.wordCount === 1 ? 'palabra' : 'palabras'} · {m.space_id}
+                            </p>
+                          </button>
+
+                          {onLeaveSpace && memberships.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => void onLeaveSpace(m.space_id)}
+                              className="rounded-full p-1.5 text-rose-600 opacity-65 hover:bg-rose-500/10 hover:opacity-100"
+                              title="Salir de este diccionario"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Manejo de sesión: correo, contraseña y recuperación */}
               {authEmail && (
-                <div className="subtle-surface rounded-2xl p-3.5 text-xs">
-                  <span className="opacity-60">Sesión activa:</span>
-                  <div className="mt-0.5 font-semibold">{authEmail}</div>
+                <div className="subtle-surface space-y-2.5 rounded-2xl p-3.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSecurityOpen((v) => !v);
+                      setAuthMsg(null);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 text-left"
+                  >
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1.5 opacity-60">
+                        <KeyRound className="h-3.5 w-3.5" />
+                        Sesión y seguridad
+                      </span>
+                      <div className="mt-0.5 truncate font-semibold">{authEmail}</div>
+                    </div>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 opacity-60 transition ${
+                        securityOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {securityOpen && supabase && (
+                    <div className="space-y-2.5 border-t ink-divider pt-2.5">
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!supabase || !newEmail.trim()) return;
+                          setAuthBusy(true);
+                          setAuthMsg(null);
+                          try {
+                            const { error } = await supabase.auth.updateUser({
+                              email: newEmail.trim(),
+                            });
+                            if (error) throw error;
+                            setAuthMsg({
+                              kind: 'ok',
+                              text: 'Revisa tu nuevo correo para confirmar el cambio.',
+                            });
+                            setNewEmail('');
+                          } catch (err) {
+                            setAuthMsg({
+                              kind: 'err',
+                              text: err instanceof Error ? err.message : 'No se pudo actualizar el correo.',
+                            });
+                          } finally {
+                            setAuthBusy(false);
+                          }
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="email"
+                          value={newEmail}
+                          onChange={(e) => setNewEmail(e.target.value)}
+                          placeholder="Nuevo correo electrónico"
+                          className="card-surface h-9 flex-1 rounded-xl px-3 text-xs outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={authBusy || !newEmail.trim()}
+                          className="card-surface h-9 rounded-xl px-3 text-[11px] font-semibold disabled:opacity-45"
+                        >
+                          Cambiar
+                        </button>
+                      </form>
+
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!supabase || newPass.length < 6) return;
+                          setAuthBusy(true);
+                          setAuthMsg(null);
+                          try {
+                            const { error } = await supabase.auth.updateUser({ password: newPass });
+                            if (error) throw error;
+                            setAuthMsg({ kind: 'ok', text: 'Contraseña actualizada ✓' });
+                            setNewPass('');
+                          } catch (err) {
+                            setAuthMsg({
+                              kind: 'err',
+                              text:
+                                err instanceof Error
+                                  ? err.message
+                                  : 'No se pudo actualizar la contraseña.',
+                            });
+                          } finally {
+                            setAuthBusy(false);
+                          }
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="password"
+                          minLength={6}
+                          value={newPass}
+                          onChange={(e) => setNewPass(e.target.value)}
+                          placeholder="Nueva contraseña (mín. 6)"
+                          className="card-surface h-9 flex-1 rounded-xl px-3 text-xs outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={authBusy || newPass.length < 6}
+                          className="card-surface h-9 rounded-xl px-3 text-[11px] font-semibold disabled:opacity-45"
+                        >
+                          Guardar
+                        </button>
+                      </form>
+
+                      <button
+                        type="button"
+                        disabled={authBusy}
+                        onClick={async () => {
+                          if (!supabase) return;
+                          setAuthBusy(true);
+                          setAuthMsg(null);
+                          try {
+                            const { error } = await supabase.auth.resetPasswordForEmail(authEmail, {
+                              redirectTo: getPublicAppOrigin(),
+                            });
+                            if (error) throw error;
+                            setAuthMsg({
+                              kind: 'ok',
+                              text: `Enlace de recuperación enviado a ${authEmail}.`,
+                            });
+                          } catch (err) {
+                            setAuthMsg({
+                              kind: 'err',
+                              text:
+                                err instanceof Error
+                                  ? err.message
+                                  : 'No se pudo enviar el enlace.',
+                            });
+                          } finally {
+                            setAuthBusy(false);
+                          }
+                        }}
+                        className="text-[11px] font-semibold underline underline-offset-4 opacity-70 hover:opacity-100"
+                      >
+                        Enviar correo de recuperación de contraseña
+                      </button>
+
+                      {authMsg && (
+                        <p
+                          className={`text-[11px] font-medium ${
+                            authMsg.kind === 'ok' ? 'text-emerald-600' : 'text-rose-600'
+                          }`}
+                        >
+                          {authMsg.text}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 

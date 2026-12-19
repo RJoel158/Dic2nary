@@ -35,6 +35,11 @@ export interface UserMembership {
   role: UserId;
 }
 
+export interface UserMembershipWithMeta extends UserMembership {
+  title: string;
+  wordCount: number;
+}
+
 export function generateSpaceCode(): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
   let suffix = '';
@@ -63,19 +68,52 @@ export function extractJoinCode(raw: string): string {
   return trimmed.toLowerCase();
 }
 
-export async function getUserMembership(userId: string): Promise<UserMembership | null> {
-  if (!supabase) return null;
+export async function getUserMemberships(userId: string): Promise<UserMembershipWithMeta[]> {
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from('dic2nary_memberships')
-    .select('space_id, role')
+    .select('space_id, role, created_at')
     .eq('user_id', userId)
-    .maybeSingle();
+    .order('created_at', { ascending: false });
 
-  if (error) {
-    console.warn('[Dic2nary] Error leyendo membresía:', error.message);
-    return null;
+  if (error || !data) {
+    if (error) console.warn('[Dic2nary] Error leyendo membresías:', error.message);
+    return [];
   }
-  return (data as UserMembership | null) ?? null;
+
+  const rows = data as Array<{ space_id: string; role: UserId }>;
+  if (rows.length === 0) return [];
+
+  const spaceIds = rows.map((r) => r.space_id);
+  const { data: spaces } = await supabase
+    .from('dic2nary_spaces')
+    .select('id, state')
+    .in('id', spaceIds);
+
+  const metaMap = new Map<string, { title: string; wordCount: number }>();
+  for (const s of (spaces as Array<{ id: string; state?: AppState }> | null) ?? []) {
+    metaMap.set(s.id, {
+      title: s.state?.theme?.notebookTitle || s.id,
+      wordCount: Array.isArray(s.state?.words) ? s.state!.words.length : 0,
+    });
+  }
+
+  return rows.map((r) => ({
+    space_id: r.space_id,
+    role: r.role,
+    title: metaMap.get(r.space_id)?.title || r.space_id,
+    wordCount: metaMap.get(r.space_id)?.wordCount ?? 0,
+  }));
+}
+
+export async function getUserMembership(userId: string): Promise<UserMembership | null> {
+  const all = await getUserMemberships(userId);
+  if (all.length === 0) return null;
+  const savedLast =
+    typeof localStorage !== 'undefined' ? localStorage.getItem('dic2nary_last_space_id') : null;
+  const preferred = savedLast ? all.find((m) => m.space_id === savedLast) : null;
+  const pick = preferred ?? all[0];
+  return { space_id: pick.space_id, role: pick.role };
 }
 
 export async function saveUserMembership(
@@ -84,13 +122,30 @@ export async function saveUserMembership(
   role: UserId
 ): Promise<boolean> {
   if (!supabase) return false;
-  const { error } = await supabase.from('dic2nary_memberships').upsert({
-    user_id: userId,
-    space_id: spaceId,
-    role,
-  });
+  const { error } = await supabase.from('dic2nary_memberships').upsert(
+    {
+      user_id: userId,
+      space_id: spaceId,
+      role,
+    },
+    { onConflict: 'user_id,space_id' }
+  );
   if (error) {
     console.warn('[Dic2nary] Error guardando membresía:', error.message);
+    return false;
+  }
+  return true;
+}
+
+export async function removeUserMembership(userId: string, spaceId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from('dic2nary_memberships')
+    .delete()
+    .eq('user_id', userId)
+    .eq('space_id', spaceId);
+  if (error) {
+    console.warn('[Dic2nary] Error eliminando membresía:', error.message);
     return false;
   }
   return true;

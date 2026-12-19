@@ -44,11 +44,13 @@ import {
 import {
   DEFAULT_SPACE_ID,
   fetchSpaceSummary,
-  getUserMembership,
+  getUserMemberships,
   isSupabaseConfigured,
+  removeUserMembership,
   saveRemoteState,
   saveUserMembership,
   supabase,
+  type UserMembershipWithMeta,
 } from './lib/supabase';
 import type { UserId } from './types';
 
@@ -75,6 +77,8 @@ export function App() {
 
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [memberships, setMemberships] = useState<UserMembershipWithMeta[]>([]);
   const [membershipLoading, setMembershipLoading] = useState(false);
   const [spaceId, setSpaceId] = useState<string | null>(() =>
     isSupabaseConfigured ? null : DEFAULT_SPACE_ID
@@ -102,6 +106,7 @@ export function App() {
   // Sincronizar spaceId con Capacitor Preferences para el Widget nativo de Android
   useEffect(() => {
     if (!spaceId) return;
+    localStorage.setItem('dic2nary_last_space_id', spaceId);
     void Preferences.set({ key: 'dic2nary_space_id', value: spaceId }).catch(() => {});
   }, [spaceId]);
 
@@ -160,10 +165,17 @@ export function App() {
       setAuthReady(true);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
       setSession(nextSession);
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+        setUnlocked(false);
+        return;
+      }
       if (!nextSession) {
+        setPasswordRecovery(false);
+        setMemberships([]);
         setUnlocked(false);
         setShowIntro(false);
         setSpaceId(null);
@@ -187,12 +199,14 @@ export function App() {
       if (joinCode) {
         const summary = await fetchSpaceSummary(joinCode);
         if (summary.exists) {
-          const existing = await getUserMembership(session.user.id);
-          const role: UserId =
-            existing && existing.space_id === joinCode ? existing.role : 'user_b';
+          const allBefore = await getUserMemberships(session.user.id);
+          const already = allBefore.find((m) => m.space_id === joinCode);
+          const role: UserId = already ? already.role : 'user_b';
           await saveUserMembership(session.user.id, joinCode, role);
+          const allAfter = await getUserMemberships(session.user.id);
           clearJoinParamFromUrl();
           if (!mounted) return;
+          setMemberships(allAfter);
           store.setActiveUserId(role);
           setSpaceId(joinCode);
           setMembershipLoading(false);
@@ -209,12 +223,15 @@ export function App() {
         }
       }
 
-      // 2. Si no vino con link, buscar si ya tiene diccionario vinculado
-      const existing = await getUserMembership(session.user.id);
+      // 2. Cargar todos los diccionarios de esta cuenta y abrir el último activo
+      const all = await getUserMemberships(session.user.id);
       if (!mounted) return;
-      if (existing) {
-        store.setActiveUserId(existing.role);
-        setSpaceId(existing.space_id);
+      setMemberships(all);
+      if (all.length > 0) {
+        const savedLast = localStorage.getItem('dic2nary_last_space_id');
+        const pick = (savedLast ? all.find((m) => m.space_id === savedLast) : null) ?? all[0];
+        store.setActiveUserId(pick.role);
+        setSpaceId(pick.space_id);
         const done = localStorage.getItem(`dic2nary_profile_done_${session.user.id}`) === '1';
         setProfileDone(done);
         if (done && !sessionStorage.getItem('dic2nary_intro_shown')) {
@@ -262,6 +279,7 @@ export function App() {
     };
     await saveRemoteState(newSpaceId, initial);
     await saveUserMembership(session.user.id, newSpaceId, 'user_a');
+    setMemberships(await getUserMemberships(session.user.id));
     store.setActiveUserId('user_a');
     setSpaceId(newSpaceId);
     setProfileDone(false);
@@ -270,9 +288,32 @@ export function App() {
   const handleJoinSpace = async (targetSpaceId: string) => {
     if (!session) return;
     await saveUserMembership(session.user.id, targetSpaceId, 'user_b');
+    setMemberships(await getUserMemberships(session.user.id));
     store.setActiveUserId('user_b');
     setSpaceId(targetSpaceId);
     setProfileDone(false);
+  };
+
+  const handleSwitchSpace = (targetSpaceId: string, role: UserId) => {
+    store.setActiveUserId(role);
+    setSpaceId(targetSpaceId);
+    setCustomizerOpen(false);
+  };
+
+  const handleLeaveSpace = async (targetSpaceId: string) => {
+    if (!session) return;
+    await removeUserMembership(session.user.id, targetSpaceId);
+    const updated = await getUserMemberships(session.user.id);
+    setMemberships(updated);
+    if (spaceId === targetSpaceId) {
+      if (updated.length > 0) {
+        store.setActiveUserId(updated[0].role);
+        setSpaceId(updated[0].space_id);
+      } else {
+        setSpaceId(null);
+        setCustomizerOpen(false);
+      }
+    }
   };
 
   const handleUnlocked = () => {
@@ -341,8 +382,8 @@ export function App() {
     );
   }
 
-  // 2. Login (Supabase Auth + Huella / Face ID + banner de invitación si trae ?join=)
-  if (isSupabaseConfigured && (!session || !unlocked)) {
+  // 2. Login (Supabase Auth + Huella / Face ID + recuperación de contraseña)
+  if (isSupabaseConfigured && (!session || !unlocked || passwordRecovery)) {
     return (
       <div className={`min-h-[100dvh] paper-${state.theme.paper} transition-colors`}>
         <AuthGate
@@ -353,7 +394,9 @@ export function App() {
           sessionEmail={session?.user.email}
           biometricSupported={biometricSupported}
           biometricEnabled={biometricEnabled}
+          isPasswordRecovery={passwordRecovery}
           onUnlocked={handleUnlocked}
+          onPasswordRecoveryDone={() => setPasswordRecovery(false)}
           onBiometricEnabledChange={setBiometricEnabled}
         />
       </div>
@@ -622,6 +665,11 @@ export function App() {
             onResetDemo={store.resetDemo}
             authEmail={session?.user.email}
             spaceId={spaceId}
+            memberships={memberships}
+            onSwitchSpace={handleSwitchSpace}
+            onCreateSpace={handleCreateSpace}
+            onJoinSpace={handleJoinSpace}
+            onLeaveSpace={handleLeaveSpace}
             biometricSupported={biometricSupported}
             biometricEnabled={biometricEnabled}
             onToggleBiometric={handleToggleBiometric}
