@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ImagePlus, Mic, SlidersHorizontal, X } from 'lucide-react';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
+import { hapticSuccess } from '../lib/haptics';
 import { uploadMediaFile } from '../lib/supabase';
-import type { PartOfSpeech } from '../types';
+import type { PartOfSpeech, WordEntry } from '../types';
 import { VoiceRecorder } from './VoiceRecorder';
 
 interface WordFormModalProps {
   open: boolean;
+  initialWord?: WordEntry | null;
   onClose: () => void;
   onSubmit: (data: {
     term: string;
@@ -30,7 +33,12 @@ const PARTS_OF_SPEECH: PartOfSpeech[] = [
   'adjetivo',
 ];
 
-export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onSubmit }) => {
+export const WordFormModal: React.FC<WordFormModalProps> = ({
+  open,
+  initialWord,
+  onClose,
+  onSubmit,
+}) => {
   const [term, setTerm] = useState('');
   const [definition, setDefinition] = useState('');
   const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech>('chiste interno');
@@ -45,6 +53,39 @@ export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onS
   // Paneles opcionales ocultos por defecto para cero fricción
   const [showAudio, setShowAudio] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+
+  const { dragHandlers, sheetStyle } = useSwipeToDismiss(onClose);
+
+  useEffect(() => {
+    if (!open) return;
+    if (initialWord) {
+      setTerm(initialWord.term);
+      setDefinition(initialWord.definition);
+      setPartOfSpeech(initialWord.partOfSpeech);
+      setPhonetic(initialWord.phonetic ?? '');
+      setExample(initialWord.example ?? '');
+      setOrigin(initialWord.origin ?? '');
+      setTagsRaw(initialWord.tags.join(', '));
+      setImageUrl(initialWord.imageUrl);
+      setVoiceNoteUrl(initialWord.voiceNoteUrl);
+      setShowAudio(Boolean(initialWord.voiceNoteUrl));
+      setShowDetails(
+        Boolean(initialWord.example || initialWord.origin || initialWord.phonetic || initialWord.tags.length)
+      );
+    } else {
+      setTerm('');
+      setDefinition('');
+      setPartOfSpeech('chiste interno');
+      setPhonetic('');
+      setExample('');
+      setOrigin('');
+      setTagsRaw('');
+      setImageUrl(undefined);
+      setVoiceNoteUrl(undefined);
+      setShowAudio(false);
+      setShowDetails(false);
+    }
+  }, [open, initialWord]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -96,6 +137,7 @@ export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onS
       tags,
     });
 
+    hapticSuccess();
     resetForm();
     onClose();
   };
@@ -114,22 +156,25 @@ export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onS
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        style={sheetStyle}
         className="card-surface animate-sheet-up max-h-[88dvh] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 sm:hidden" />
+        <div {...dragHandlers} className="cursor-grab pb-1 active:cursor-grabbing">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-current opacity-20 sm:hidden" />
 
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-[0.14em] opacity-55">
-            Nueva palabra
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1.5 opacity-65 hover:bg-black/10 hover:opacity-100"
-            aria-label="Cerrar"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-[0.14em] opacity-55">
+              {initialWord ? 'Editar palabra' : 'Nueva palabra'}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-1.5 opacity-65 hover:bg-black/10 hover:opacity-100"
+              aria-label="Cerrar"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -140,7 +185,7 @@ export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onS
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Palabra o frase..."
-            className="font-heading w-full border-b border-black/12 bg-transparent pb-2.5 text-2xl font-bold outline-none placeholder:opacity-40 focus:border-amber-600"
+            className="font-heading w-full border-b ink-divider bg-transparent pb-2.5 text-2xl font-bold outline-none placeholder:opacity-40 focus:border-amber-600"
             autoFocus
           />
 

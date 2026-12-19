@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ImagePlus, Plus, Search, Sparkles, Volume2, X } from 'lucide-react';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
+import { hapticLight, hapticSuccess } from '../lib/haptics';
 import {
   isGiphyConfigured,
   searchGiphyStickers,
@@ -58,6 +60,8 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
     setCreatorOpen(false);
   };
 
+  const { dragHandlers, sheetStyle } = useSwipeToDismiss(resetCreator);
+
   const runGifSearch = async (term: string) => {
     if (!term.trim()) return;
     setGifLoading(true);
@@ -78,6 +82,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
       'image',
       audioUrl
     );
+    hapticSuccess();
     resetCreator();
   };
 
@@ -100,6 +105,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
     e.preventDefault();
     if (!photoPreview) return;
     onCreateSticker(label.trim() || 'Sticker', photoPreview, 'image', audioUrl);
+    hapticSuccess();
     resetCreator();
   };
 
@@ -107,6 +113,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
     e.preventDefault();
     if (!emojiInput.trim()) return;
     onCreateSticker(label.trim() || 'Sticker', emojiInput.trim(), 'emoji', audioUrl);
+    hapticSuccess();
     resetCreator();
   };
 
@@ -122,6 +129,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
   };
 
   const handleQuickPlace = (stk: StickerAsset) => {
+    hapticLight();
     onPlaceOnCorkboard(stk.id);
     setPlacedToast(
       stk.audioUrl
@@ -210,18 +218,21 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
           >
             <div
               onClick={(e) => e.stopPropagation()}
+              style={sheetStyle}
               className="card-surface animate-sheet-up flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
             >
-              <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-black/15 sm:hidden" />
-              <div className="mb-3.5 flex shrink-0 items-center justify-between">
-                <h2 className="font-heading text-xl font-bold">Nuevo sticker</h2>
-                <button
-                  type="button"
-                  onClick={resetCreator}
-                  className="rounded-full p-1.5 hover:bg-black/10"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+              <div {...dragHandlers} className="shrink-0 cursor-grab active:cursor-grabbing">
+                <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-current opacity-20 sm:hidden" />
+                <div className="mb-3.5 flex items-center justify-between">
+                  <h2 className="font-heading text-xl font-bold">Nuevo sticker</h2>
+                  <button
+                    type="button"
+                    onClick={resetCreator}
+                    className="rounded-full p-1.5 hover:bg-black/10"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
 
               <div className="subtle-surface mb-4 grid shrink-0 grid-cols-3 rounded-full p-1">
@@ -348,7 +359,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                             value={label}
                             onChange={(e) => setLabel(e.target.value)}
                             placeholder="Nombre del sticker"
-                            className="flex-1 rounded-xl border border-black/15 bg-transparent px-3 py-2 text-xs outline-none"
+                            className="flex-1 rounded-xl border ink-border bg-transparent px-3 py-2 text-xs outline-none"
                           />
                         </div>
 
@@ -401,7 +412,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="Nombre del sticker"
-                  className="w-full rounded-xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm outline-none"
+                  className="w-full rounded-xl border ink-border bg-transparent px-3.5 py-2.5 text-sm outline-none"
                 />
 
                 <div className="space-y-1">
@@ -432,7 +443,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                     onChange={(e) => setEmojiInput(e.target.value)}
                     placeholder="🦄"
                     maxLength={4}
-                    className="w-20 rounded-xl border border-black/15 bg-transparent py-2 text-center text-2xl outline-none"
+                    className="w-20 rounded-xl border ink-border bg-transparent py-2 text-center text-2xl outline-none"
                     required
                   />
                   <input
@@ -440,7 +451,7 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                     value={label}
                     onChange={(e) => setLabel(e.target.value)}
                     placeholder="Nombre"
-                    className="flex-1 rounded-xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm outline-none"
+                    className="flex-1 rounded-xl border ink-border bg-transparent px-3.5 py-2.5 text-sm outline-none"
                   />
                 </div>
 

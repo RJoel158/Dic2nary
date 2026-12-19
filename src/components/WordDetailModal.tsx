@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   Heart,
   MessageSquare,
+  Pencil,
   Quote,
   Scale,
   Sticker,
@@ -10,6 +11,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
+import { hapticLight } from '../lib/haptics';
 import type {
   PlacedSticker,
   StickerAsset,
@@ -30,6 +33,7 @@ interface WordDetailModalProps {
   onToggleReaction: (wordId: string, emoji: string) => void;
   onAddCounterDef: (wordId: string, text: string, example?: string) => void;
   onAddMarginNote: (wordId: string, text: string) => void;
+  onEditWord: (word: WordEntry) => void;
   onDeleteWord: (wordId: string) => void;
   onPlaceSticker: (assetId: string, wordId: string) => void;
   onUpdateSticker: (id: string, patch: Partial<PlacedSticker>) => void;
@@ -49,6 +53,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onToggleReaction,
   onAddCounterDef,
   onAddMarginNote,
+  onEditWord,
   onDeleteWord,
   onPlaceSticker,
   onUpdateSticker,
@@ -58,6 +63,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const [counterText, setCounterText] = useState('');
   const [noteText, setNoteText] = useState('');
   const [editStickers, setEditStickers] = useState(false);
+  const { dragHandlers, sheetStyle } = useSwipeToDismiss(onClose);
 
   if (!word || typeof document === 'undefined') return null;
 
@@ -85,9 +91,12 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        style={sheetStyle}
         className="card-surface animate-sheet-up relative max-h-[90dvh] w-full max-w-xl overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 sm:hidden" />
+        <div {...dragHandlers} className="cursor-grab pb-2 active:cursor-grabbing sm:hidden">
+          <div className="mx-auto h-1 w-10 rounded-full bg-current opacity-20" />
+        </div>
 
         {/* Ficha editorial con capa de stickers */}
         <div className="subtle-surface relative mb-5 overflow-hidden rounded-[22px] p-5">
@@ -108,7 +117,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   type="button"
                   onClick={() => setEditStickers((v) => !v)}
                   className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
-                    editStickers ? 'accent-btn border-transparent' : 'border-black/15 hover:bg-black/5'
+                    editStickers ? 'accent-btn border-transparent' : 'ink-border hover:bg-black/5'
                   }`}
                   title="Pegar o mover stickers"
                 >
@@ -116,7 +125,22 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onToggleFavorite(word.id)}
+                  onClick={() => {
+                    hapticLight();
+                    onEditWord(word);
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/10"
+                  title="Editar palabra"
+                  aria-label="Editar palabra"
+                >
+                  <Pencil className="h-4 w-4 opacity-75" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticLight();
+                    onToggleFavorite(word.id);
+                  }}
                   className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/10"
                   title="Favorita"
                 >
@@ -300,7 +324,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   value={counterText}
                   onChange={(e) => setCounterText(e.target.value)}
                   placeholder={`Tu contra-definición como ${activeUser.name}...`}
-                  className="flex-1 rounded-full border border-black/15 bg-transparent px-4 py-2 text-xs"
+                  className="flex-1 rounded-full border ink-border bg-transparent px-4 py-2 text-xs"
                 />
                 <button type="submit" className="accent-btn rounded-full px-4 py-2 text-xs font-semibold">
                   Enviar
@@ -330,7 +354,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
                   placeholder="Escribe una nota al margen..."
-                  className="flex-1 rounded-full border border-black/15 bg-transparent px-4 py-2 text-xs"
+                  className="flex-1 rounded-full border ink-border bg-transparent px-4 py-2 text-xs"
                 />
                 <button type="submit" className="accent-btn rounded-full px-4 py-2 text-xs font-semibold">
                   Enviar

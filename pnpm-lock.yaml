@@ -14,6 +14,9 @@ importers:
       '@capacitor/core':
         specifier: ^7.4.0
         version: 7.4.0
+      '@capacitor/haptics':
+        specifier: 7.0.1
+        version: 7.0.1(@capacitor/core@7.4.0)
       '@capacitor/local-notifications':
         specifier: 7.0.1
         version: 7.0.1(@capacitor/core@7.4.0)
@@ -594,6 +597,11 @@ packages:
 
   '@capacitor/core@7.4.0':
     resolution: {integrity: sha512-P6NnjoHyobZgTjynlZSn27d0SUj6j38inlNxFnKZr9qwU7/r6+0Sg2nWkGkIH/pMmXHsvGD8zVe6KUq1UncIjA==}
+
+  '@capacitor/haptics@7.0.1':
+    resolution: {integrity: sha512-ewZmspE5krgDUj5ZvUDcfNZvgerAIr+3bDSk6DLzyvBZ/dYmr/tMLu5H6WtYaaKYZJ32aZAudGpIal5epDyBYA==}
+    peerDependencies:
+      '@capacitor/core': '>=7.0.0'
 
   '@capacitor/local-notifications@7.0.1':
     resolution: {integrity: sha512-GJewoiqiTLXNNRxqeJDi6vxj1Y37jLFI3KSdAM2Omvxew4ewyBSCjwOtXMQaEg+lvzGHtK6FPrSc2v/2EcL0wA==}
@@ -3189,6 +3197,10 @@ snapshots:
   '@capacitor/core@7.4.0':
     dependencies:
       tslib: 2.8.1
+
+  '@capacitor/haptics@7.0.1(@capacitor/core@7.4.0)':
+    dependencies:
+      '@capacitor/core': 7.4.0
 
   '@capacitor/local-notifications@7.0.1(@capacitor/core@7.4.0)':
     dependencies:

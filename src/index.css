@@ -108,6 +108,10 @@ body {
   border-color: color-mix(in srgb, var(--text-muted) 18%, transparent);
 }
 
+.ink-border {
+  border-color: color-mix(in srgb, var(--border-color) 90%, var(--text-muted) 10%);
+}
+
 .accent-btn {
   background-color: var(--accent);
   color: #ffffff;

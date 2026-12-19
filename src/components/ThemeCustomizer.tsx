@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { FONTS, PALETTES, PAPERS } from '../data/themes';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
 import { buildInviteUrl, uploadMediaFile } from '../lib/supabase';
 import { sendTestNotification } from '../lib/notifications';
 import type { PaletteId, TamagotchiPet, ThemeConfig, UserId, UserProfile } from '../types';
@@ -92,6 +93,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   const [otherNicknameDraft, setOtherNicknameDraft] = useState(otherProfile.nickname ?? '');
   const [uploadingFor, setUploadingFor] = useState<UserId | null>(null);
   const [bioBusy, setBioBusy] = useState(false);
+  const { dragHandlers, sheetStyle } = useSwipeToDismiss(onClose);
 
   // Sincronizar borradores solo al abrir el sheet para evitar saltos mientras se escribe
   useEffect(() => {
@@ -128,24 +130,27 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        style={sheetStyle}
         className="card-surface animate-sheet-up flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-3xl sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-black/15 sm:hidden" />
+        <div {...dragHandlers} className="shrink-0 cursor-grab active:cursor-grabbing">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-current opacity-20 sm:hidden" />
 
-        {/* Header */}
-        <div className="mb-3.5 flex shrink-0 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Palette className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-            <h2 className="font-heading text-xl font-bold">Personalizar</h2>
+          {/* Header */}
+          <div className="mb-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Palette className="h-5 w-5" style={{ color: 'var(--accent)' }} />
+              <h2 className="font-heading text-xl font-bold">Personalizar</h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-2 hover:bg-black/10"
+              aria-label="Cerrar"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 hover:bg-black/10"
-            aria-label="Cerrar"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
         {/* Pestañas */}
@@ -229,7 +234,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                             className={`flex min-w-0 items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
                               active
                                 ? 'ring-2 ring-amber-500 border-transparent subtle-surface'
-                                : 'border-black/12 hover:bg-black/5'
+                                : 'ink-border hover:bg-black/5'
                             }`}
                           >
                             <span className="min-w-0 flex-1 truncate text-xs font-semibold">
@@ -240,7 +245,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                                 <span
                                   key={i}
                                   style={{ backgroundColor: hex }}
-                                  className="h-3.5 w-3.5 rounded-full border border-black/15"
+                                  className="h-3.5 w-3.5 rounded-full border ink-border"
                                 />
                               ))}
                             </span>
@@ -263,7 +268,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                             type="button"
                             onClick={() => onUpdateTheme({ paper: paper.id })}
                             className={`rounded-full border px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
-                              active ? 'accent-btn border-transparent' : 'border-black/12 hover:bg-black/5'
+                              active ? 'accent-btn border-transparent' : 'ink-border hover:bg-black/5'
                             }`}
                           >
                             {paper.name}
@@ -289,7 +294,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                             className={`rounded-2xl border px-3.5 py-3 text-left text-sm font-semibold transition ${
                               active
                                 ? 'ring-2 ring-amber-500 border-transparent subtle-surface'
-                                : 'border-black/12 hover:bg-black/5'
+                                : 'ink-border hover:bg-black/5'
                             }`}
                           >
                             {f.name}
@@ -323,7 +328,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                     titleDraft.trim() && onUpdateTheme({ notebookTitle: titleDraft.trim() })
                   }
                   placeholder="Nombre del diccionario"
-                  className="w-full rounded-2xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-amber-500"
+                  className="w-full rounded-2xl border ink-border bg-transparent px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-amber-500"
                 />
                 <input
                   type="text"
@@ -331,7 +336,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                   onChange={(e) => setSubtitleDraft(e.target.value)}
                   onBlur={() => onUpdateTheme({ notebookSubtitle: subtitleDraft })}
                   placeholder="Subtítulo o frase de ustedes"
-                  className="w-full rounded-2xl border border-black/15 bg-transparent px-3.5 py-2.5 text-xs outline-none focus:border-amber-500"
+                  className="w-full rounded-2xl border ink-border bg-transparent px-3.5 py-2.5 text-xs outline-none focus:border-amber-500"
                 />
               </section>
 
@@ -591,7 +596,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                 <button
                   type="button"
                   onClick={() => void onSignOut()}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-black/15 py-3 text-xs font-semibold hover:bg-black/5"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border ink-border py-3 text-xs font-semibold hover:bg-black/5"
                 >
                   <LogOut className="h-4 w-4" />
                   Cerrar sesión

@@ -16,6 +16,9 @@ import {
   ZoomOut,
 } from 'lucide-react';
 
+import { hapticLight, hapticSuccess } from '../lib/haptics';
+import { uploadMediaFile } from '../lib/supabase';
+
 interface DoodlePadProps {
   initialDataUrl?: string;
   onSave: (dataUrl?: string) => void;
@@ -111,6 +114,7 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({ initialDataUrl, onSave, on
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (initialDataUrl) {
       const img = new Image();
+      img.crossOrigin = 'anonymous';
       img.onload = () => {
         // Si la imagen anterior era más pequeña, la centramos en el lienzo grande
         const dx = Math.round((canvas.width - img.width) / 2);
@@ -261,16 +265,29 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({ initialDataUrl, onSave, on
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     pushSnapshot();
     setDirty(false);
+    hapticLight();
     onSave(undefined);
   };
 
   const handleSave = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    onSave(canvas.toDataURL('image/png'));
+    hapticSuccess();
     setDirty(false);
     setSavedToast(true);
     window.setTimeout(() => setSavedToast(false), 1800);
+
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          void uploadMediaFile(blob, 'words', 'webp').then((url) => onSave(url));
+        } else {
+          onSave(canvas.toDataURL('image/png'));
+        }
+      },
+      'image/webp',
+      0.82
+    );
   };
 
   const tools: { id: ToolId; label: string; icon: React.ReactNode }[] = [

@@ -158,6 +158,7 @@ export interface MascotState {
   lastActionText?: string;
   lastActionBy?: UserId;
   lastMessage?: MascotMessage;
+  messageHistory?: MascotMessage[];
 }
 
 export interface AppState {

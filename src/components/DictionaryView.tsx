@@ -5,9 +5,11 @@ import {
   MessageCircle,
   Plus,
   Search,
+  SlidersHorizontal,
   Volume2,
   X,
 } from 'lucide-react';
+import { hapticLight } from '../lib/haptics';
 import type { UserId, UserProfile, WordEntry } from '../types';
 
 const ALPHABET = [
@@ -30,17 +32,22 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [authorFilter, setAuthorFilter] = useState<'ALL' | UserId>('ALL');
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [mediaFilter, setMediaFilter] = useState<'ALL' | 'fav' | 'photo' | 'audio'>('ALL');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [scrubLetter, setScrubLetter] = useState<string | null>(null);
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
+
+  const activeFiltersCount = (authorFilter !== 'ALL' ? 1 : 0) + (mediaFilter !== 'ALL' ? 1 : 0);
 
   const filteredWords = useMemo(() => {
     const q = query.trim().toLowerCase();
     return words
       .filter((w) => {
         if (authorFilter !== 'ALL' && w.authorId !== authorFilter) return false;
-        if (onlyFavorites && !w.favorite) return false;
+        if (mediaFilter === 'fav' && !w.favorite) return false;
+        if (mediaFilter === 'photo' && !w.imageUrl) return false;
+        if (mediaFilter === 'audio' && !w.voiceNoteUrl) return false;
         if (!q) return true;
         return (
           w.term.toLowerCase().includes(q) ||
@@ -49,7 +56,7 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
         );
       })
       .sort((a, b) => a.term.localeCompare(b.term, 'es'));
-  }, [words, query, authorFilter, onlyFavorites]);
+  }, [words, query, authorFilter, mediaFilter]);
 
   const groupedByLetter = useMemo(() => {
     const map = new Map<string, WordEntry[]>();
@@ -97,76 +104,126 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
           </span>
         </div>
 
-        {/* Buscador sin caja pesada */}
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-0 h-4 w-4 -translate-y-1/2 opacity-45" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar palabra, definición o #tag..."
-            className="w-full border-b ink-divider bg-transparent py-2 pr-7 pl-7 text-sm outline-none placeholder:opacity-45 focus:border-amber-600"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              className="absolute top-1/2 right-0 -translate-y-1/2 p-1 opacity-55 hover:opacity-100"
-              aria-label="Limpiar búsqueda"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        {/* Buscador limpio + un solo botón discreto de filtros */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-0 h-4 w-4 -translate-y-1/2 opacity-45" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar palabra, definición o #tag..."
+              className="w-full border-b ink-divider bg-transparent py-2 pr-7 pl-7 text-sm outline-none placeholder:opacity-45 focus:border-amber-600"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="absolute top-1/2 right-0 -translate-y-1/2 p-1 opacity-55 hover:opacity-100"
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
 
-        {/* Filtros ligeros tipo libro (sin contenedores pesados) */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-0.5">
           <button
             type="button"
             onClick={() => {
-              setAuthorFilter('ALL');
-              setOnlyFavorites(false);
+              hapticLight();
+              setFilterOpen((v) => !v);
             }}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
-              authorFilter === 'ALL' && !onlyFavorites
-                ? 'accent-btn'
-                : 'subtle-surface opacity-70 hover:opacity-100'
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+              filterOpen || activeFiltersCount > 0 ? 'accent-soft-badge' : 'subtle-surface opacity-75 hover:opacity-100'
             }`}
+            aria-label="Filtros"
+            title="Filtrar diccionario"
           >
-            Todas
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setOnlyFavorites((v) => !v)}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
-              onlyFavorites
-                ? 'bg-rose-500/15 text-rose-600'
-                : 'subtle-surface opacity-70 hover:opacity-100'
-            }`}
-          >
-            <Heart className={`h-3 w-3 ${onlyFavorites ? 'fill-current' : ''}`} />
-            Favoritas
-          </button>
-
-          {(['user_a', 'user_b'] as UserId[]).map((uid) => {
-            const u = users[uid];
-            const active = authorFilter === uid;
-            return (
-              <button
-                key={uid}
-                type="button"
-                onClick={() => setAuthorFilter(active ? 'ALL' : uid)}
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  active ? 'accent-btn' : 'subtle-surface opacity-70 hover:opacity-100'
-                }`}
+            <SlidersHorizontal className="h-4 w-4" />
+            {activeFiltersCount > 0 && (
+              <span
+                className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold text-white"
+                style={{ backgroundColor: 'var(--accent)' }}
               >
-                <span>{u.avatar}</span>
-                <span>{u.name}</span>
-              </button>
-            );
-          })}
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
         </div>
+
+        {/* Panel compacto de filtros (oculto por defecto para máxima limpieza) */}
+        {filterOpen && (
+          <div className="subtle-surface animate-sheet-up space-y-2.5 rounded-2xl p-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'ALL', label: 'Todas' },
+                  { id: 'fav', label: 'Favoritas' },
+                  { id: 'photo', label: 'Con foto' },
+                  { id: 'audio', label: 'Con audio' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    hapticLight();
+                    setMediaFilter(item.id);
+                  }}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    mediaFilter === item.id ? 'accent-btn' : 'card-surface opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t ink-divider pt-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAuthorFilter('ALL')}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    authorFilter === 'ALL' ? 'accent-btn' : 'card-surface opacity-75'
+                  }`}
+                >
+                  Ambos
+                </button>
+                {(['user_a', 'user_b'] as UserId[]).map((uid) => {
+                  const u = users[uid];
+                  const active = authorFilter === uid;
+                  return (
+                    <button
+                      key={uid}
+                      type="button"
+                      onClick={() => setAuthorFilter(active ? 'ALL' : uid)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                        active ? 'accent-btn' : 'card-surface opacity-75'
+                      }`}
+                    >
+                      <span>{u.avatar}</span>
+                      <span>{u.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeFiltersCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthorFilter('ALL');
+                    setMediaFilter('ALL');
+                  }}
+                  className="text-[11px] font-semibold underline opacity-65 hover:opacity-100"
+                >
+                  Limpiar
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Contenido continuo de libro (entradas separadas por líneas finas de tinta) */}

@@ -220,6 +220,45 @@ export function useDic2naryStore(spaceId: string | null) {
     [activeUserId, updateState]
   );
 
+  const updateWord = useCallback(
+    (
+      wordId: string,
+      input: {
+        term: string;
+        phonetic?: string;
+        partOfSpeech: PartOfSpeech;
+        definition: string;
+        example?: string;
+        origin?: string;
+        imageUrl?: string;
+        voiceNoteUrl?: string;
+        tags: string[];
+      }
+    ) => {
+      updateState((prev) => ({
+        ...prev,
+        words: prev.words.map((w) =>
+          w.id === wordId
+            ? {
+                ...w,
+                term: input.term.trim(),
+                letter: normalizeLetter(input.term),
+                phonetic: input.phonetic?.trim() || undefined,
+                partOfSpeech: input.partOfSpeech,
+                definition: input.definition.trim(),
+                example: input.example?.trim() || undefined,
+                origin: input.origin?.trim() || undefined,
+                imageUrl: input.imageUrl,
+                voiceNoteUrl: input.voiceNoteUrl,
+                tags: input.tags,
+              }
+            : w
+        ),
+      }));
+    },
+    [updateState]
+  );
+
   const deleteWord = useCallback(
     (wordId: string) => {
       updateState((prev) => ({
@@ -461,17 +500,21 @@ export function useDic2naryStore(spaceId: string | null) {
       if (!trimmed) return;
       updateState((prev) => {
         const cur = prev.mascot ?? { happiness: 80, energy: 75 };
+        const nextMsg = {
+          id: uid('msg'),
+          from: activeUserId,
+          text: trimmed,
+          createdAt: new Date().toISOString(),
+        };
+        const prevHistory = cur.messageHistory ?? (cur.lastMessage ? [cur.lastMessage] : []);
+        const nextHistory = [nextMsg, ...prevHistory].slice(0, 12);
         return {
           ...prev,
           mascot: {
             ...cur,
             happiness: Math.min(100, cur.happiness + 8),
-            lastMessage: {
-              id: uid('msg'),
-              from: activeUserId,
-              text: trimmed,
-              createdAt: new Date().toISOString(),
-            },
+            lastMessage: nextMsg,
+            messageHistory: nextHistory,
           },
         };
       });
@@ -527,6 +570,7 @@ export function useDic2naryStore(spaceId: string | null) {
     updateProfile,
     updateTheme,
     addWord,
+    updateWord,
     deleteWord,
     toggleFavorite,
     toggleReaction,

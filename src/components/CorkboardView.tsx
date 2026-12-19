@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
@@ -23,9 +23,10 @@ import type {
   UserProfile,
   WordEntry,
 } from '../types';
-import { DoodlePad } from './DoodlePad';
 import { StickerLayer } from './StickerLayer';
 import { UserAvatar } from './UserAvatar';
+
+const DoodlePad = lazy(() => import('./DoodlePad').then((m) => ({ default: m.DoodlePad })));
 
 interface CorkboardViewProps {
   theme: ThemeConfig;
@@ -497,11 +498,13 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
 
       {/* PANTALLA 4: PIZARRA A PANTALLA COMPLETA (2400×2400 CON BARRA LATERAL) */}
       {step === 3 && (
-        <DoodlePad
-          initialDataUrl={doodleDataUrl}
-          onSave={onSaveDoodle}
-          onBack={() => setStep(0)}
-        />
+        <Suspense fallback={<div className="py-16 text-center text-xs opacity-55">Cargando pizarra...</div>}>
+          <DoodlePad
+            initialDataUrl={doodleDataUrl}
+            onSave={onSaveDoodle}
+            onBack={() => setStep(0)}
+          />
+        </Suspense>
       )}
 
       {/* Bottom sheet: editar mood */}
@@ -549,7 +552,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
               value={moodTextDraft}
               onChange={(e) => setMoodTextDraft(e.target.value)}
               placeholder="¿En qué mood andas?"
-              className="w-full rounded-xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm outline-none"
+              className="w-full rounded-xl border ink-border bg-transparent px-3.5 py-2.5 text-sm outline-none"
             />
             <button type="submit" className="accent-btn w-full rounded-full py-2.5 text-sm font-semibold">
               Guardar mood
@@ -597,7 +600,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
                 value={nicknameDraft}
                 onChange={(e) => setNicknameDraft(e.target.value)}
                 placeholder={`Ej. Apodo para ${otherUser.name}`}
-                className="w-full rounded-xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm outline-none"
+                className="w-full rounded-xl border ink-border bg-transparent px-3.5 py-2.5 text-sm outline-none"
                 autoFocus
               />
               <button type="submit" className="accent-btn w-full rounded-full py-2.5 text-sm font-semibold">
@@ -639,7 +642,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
               placeholder={`Escribe algo para que lo vea ${
                 users[activeUserId === 'user_a' ? 'user_b' : 'user_a'].name
               }...`}
-              className="w-full resize-none rounded-2xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm outline-none"
+              className="w-full resize-none rounded-2xl border ink-border bg-transparent px-3.5 py-2.5 text-sm outline-none"
               autoFocus
             />
             <div className="flex items-center justify-between">

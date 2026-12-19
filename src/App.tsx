@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BookOpen,
   Compass,
@@ -14,11 +14,16 @@ import { CharacterStage } from './components/CharacterStage';
 import { CorkboardView } from './components/CorkboardView';
 import { DictionaryView } from './components/DictionaryView';
 import { ProfileOnboarding } from './components/ProfileOnboarding';
-import { QuizView } from './components/QuizView';
 import { SpaceLobby } from './components/SpaceLobby';
 import { StickerStudioView } from './components/StickerStudioView';
-import { ThemeCustomizer } from './components/ThemeCustomizer';
 import { UserAvatar } from './components/UserAvatar';
+
+const QuizView = lazy(() =>
+  import('./components/QuizView').then((m) => ({ default: m.QuizView }))
+);
+const ThemeCustomizer = lazy(() =>
+  import('./components/ThemeCustomizer').then((m) => ({ default: m.ThemeCustomizer }))
+);
 import { WelcomeIntro } from './components/WelcomeIntro';
 import { WordDetailModal } from './components/WordDetailModal';
 import { WordFormModal } from './components/WordFormModal';
@@ -82,6 +87,7 @@ export function App() {
   const [tab, setTab] = useState<TabId>('corkboard');
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [wordFormOpen, setWordFormOpen] = useState(false);
+  const [editingWordId, setEditingWordId] = useState<string | null>(null);
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
   const [notifPermission, setNotifPermission] = useState(() => getNotificationPermission());
 
@@ -313,6 +319,9 @@ export function App() {
   const selectedWord = selectedWordId
     ? state.words.find((w) => w.id === selectedWordId) ?? null
     : null;
+  const editingWord = editingWordId
+    ? state.words.find((w) => w.id === editingWordId) ?? null
+    : null;
 
   const corkboardStickers = state.placedStickers.filter((s) => s.target === 'corkboard');
   const selectedWordStickers = selectedWord
@@ -517,7 +526,11 @@ export function App() {
           />
         )}
 
-        {tab === 'quiz' && <QuizView words={state.words} users={state.users} />}
+        {tab === 'quiz' && (
+          <Suspense fallback={<div className="py-16 text-center text-xs opacity-55">Cargando...</div>}>
+            <QuizView words={state.words} users={state.users} />
+          </Suspense>
+        )}
       </main>
 
       {/* Cápsula flotante inferior */}
@@ -587,41 +600,54 @@ export function App() {
       </div>
 
       {/* Bottom sheets */}
-      <ThemeCustomizer
-        open={customizerOpen}
-        onClose={() => setCustomizerOpen(false)}
-        theme={state.theme}
-        onUpdateTheme={store.updateTheme}
-        pet={state.mascot?.pet}
-        onSetPet={store.setTamagotchiPet}
-        users={state.users}
-        activeUserId={activeUserId}
-        onUpdateProfile={store.updateProfile}
-        onExportJson={store.exportBackupJson}
-        onResetDemo={store.resetDemo}
-        authEmail={session?.user.email}
-        spaceId={spaceId}
-        biometricSupported={biometricSupported}
-        biometricEnabled={biometricEnabled}
-        onToggleBiometric={handleToggleBiometric}
-        onSignOut={handleSignOut}
-        canNativeInstall={pwa.canNativeInstall}
-        isPwaInstalled={pwa.isInstalled}
-        isIos={pwa.isIos}
-        onInstallPwa={pwa.promptInstall}
-        notifPermission={notifPermission}
-        onRequestNotifications={async () => {
-          const perm = await requestNotificationPermission();
-          setNotifPermission(perm);
-        }}
-      />
+      {customizerOpen && (
+        <Suspense fallback={null}>
+          <ThemeCustomizer
+            open={customizerOpen}
+            onClose={() => setCustomizerOpen(false)}
+            theme={state.theme}
+            onUpdateTheme={store.updateTheme}
+            pet={state.mascot?.pet}
+            onSetPet={store.setTamagotchiPet}
+            users={state.users}
+            activeUserId={activeUserId}
+            onUpdateProfile={store.updateProfile}
+            onExportJson={store.exportBackupJson}
+            onResetDemo={store.resetDemo}
+            authEmail={session?.user.email}
+            spaceId={spaceId}
+            biometricSupported={biometricSupported}
+            biometricEnabled={biometricEnabled}
+            onToggleBiometric={handleToggleBiometric}
+            onSignOut={handleSignOut}
+            canNativeInstall={pwa.canNativeInstall}
+            isPwaInstalled={pwa.isInstalled}
+            isIos={pwa.isIos}
+            onInstallPwa={pwa.promptInstall}
+            notifPermission={notifPermission}
+            onRequestNotifications={async () => {
+              const perm = await requestNotificationPermission();
+              setNotifPermission(perm);
+            }}
+          />
+        </Suspense>
+      )}
 
       <WordFormModal
         open={wordFormOpen}
-        onClose={() => setWordFormOpen(false)}
+        initialWord={editingWord}
+        onClose={() => {
+          setWordFormOpen(false);
+          setEditingWordId(null);
+        }}
         onSubmit={(data) => {
-          const created = store.addWord(data);
-          setSelectedWordId(created.id);
+          if (editingWord) {
+            store.updateWord(editingWord.id, data);
+            setEditingWordId(null);
+          } else {
+            const created = store.addWord(data);
+            setSelectedWordId(created.id);
+          }
         }}
       />
 
@@ -636,6 +662,10 @@ export function App() {
         onToggleReaction={store.toggleReaction}
         onAddCounterDef={store.addCounterDefinition}
         onAddMarginNote={store.addMarginNote}
+        onEditWord={(w) => {
+          setEditingWordId(w.id);
+          setWordFormOpen(true);
+        }}
         onDeleteWord={store.deleteWord}
         onPlaceSticker={(assetId, wordId) => store.placeSticker(assetId, wordId)}
         onUpdateSticker={store.updatePlacedSticker}

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Cookie, Heart, Send, Sparkles, X, Zap } from 'lucide-react';
+import { hapticLight, hapticMedium, hapticSuccess } from '../lib/haptics';
 import { setPwaBadge, showMascotNotification } from '../lib/notifications';
 import type { CharacterTheme, MascotState, UserId, UserProfile } from '../types';
 import { PixelMascotSprite } from './PixelMascotSprite';
@@ -15,6 +16,14 @@ interface CharacterStageProps {
 }
 
 const GRAB_LINES = ['¡Weee! ✨', '¡Me estás cargando!', '¿A dónde vamos?', '¡Suéltame suave! 💫'];
+
+function getTimeOfDayGreeting(): string {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return 'Buenos días ☕';
+  if (h >= 12 && h < 19) return 'Por aquí contigo ✨';
+  if (h >= 19 && h < 23) return 'Noche tranquila 🌙';
+  return 'Modo nocturno 💤';
+}
 
 export const CharacterStage: React.FC<CharacterStageProps> = ({
   theme,
@@ -148,6 +157,7 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
       setIsWalking(false);
       setIsFalling(false);
       setWidgetOpen(false);
+      hapticLight();
       setBubble(GRAB_LINES[Math.floor(Math.random() * GRAB_LINES.length)]);
     }
 
@@ -181,6 +191,7 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
     window.setTimeout(() => {
       setIsFalling(false);
       setHopping(true);
+      hapticMedium();
       window.setTimeout(() => setHopping(false), 480);
       window.setTimeout(() => setBubble(null), 1600);
     }, 580);
@@ -189,6 +200,7 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.trim()) return;
+    hapticSuccess();
     onSendMessage(draft);
     setDraft('');
     setHopping(true);
@@ -311,14 +323,33 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
               </button>
             </div>
 
-            {mascot?.lastMessage && (
-              <div className="subtle-surface mb-3 rounded-2xl px-3 py-2 text-xs">
-                <span className="font-bold">
-                  {users[mascot.lastMessage.from].avatar} {users[mascot.lastMessage.from].name}:
-                </span>{' '}
-                <span className="opacity-85">{mascot.lastMessage.text}</span>
-              </div>
-            )}
+            {(() => {
+              const history =
+                mascot?.messageHistory && mascot.messageHistory.length > 0
+                  ? mascot.messageHistory
+                  : mascot?.lastMessage
+                    ? [mascot.lastMessage]
+                    : [];
+              if (history.length === 0) {
+                return (
+                  <p className="mb-3 text-center text-[11px] opacity-60">
+                    {getTimeOfDayGreeting()} · Deja un recado rápido aquí
+                  </p>
+                );
+              }
+              return (
+                <div className="mb-3 max-h-28 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5">
+                  {history.slice(0, 6).map((m) => (
+                    <div key={m.id} className="subtle-surface rounded-2xl px-3 py-1.5 text-xs">
+                      <span className="font-bold">
+                        {users[m.from].avatar} {users[m.from].name}:
+                      </span>{' '}
+                      <span className="opacity-85">{m.text}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
 
             <form onSubmit={handleSend} className="flex items-center gap-1.5">
               <input
