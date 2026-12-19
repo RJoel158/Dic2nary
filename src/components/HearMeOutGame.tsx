@@ -223,7 +223,7 @@ export const HearMeOutGame: React.FC<HearMeOutGameProps> = ({
                   transform: `translateX(${swipeX}px) rotate(${swipeX * 0.035}deg)`,
                   transition: dragStartX.current === null ? 'transform 220ms ease-out' : 'none',
                 }}
-                className="card-surface relative aspect-[4/5] max-h-[375px] w-full overflow-hidden rounded-[28px] shadow-lg select-none"
+                className="subtle-surface relative aspect-[4/5] max-h-[310px] w-full overflow-hidden rounded-[28px] shadow-lg select-none sm:max-h-[375px]"
               >
                 <img
                   src={currentCandidate.imageUrl}
