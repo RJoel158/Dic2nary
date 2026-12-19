@@ -1,97 +1,63 @@
-const BIO_CRED_KEY = 'dic2nary_bio_cred_v1';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
-function toBase64Url(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
-  let bin = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    bin += String.fromCharCode(bytes[i]);
-  }
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+interface NativeBiometricPluginInterface {
+  isAvailable(): Promise<{ available: boolean }>;
+  authenticate(options?: { title?: string; subtitle?: string }): Promise<{ verified: boolean }>;
 }
 
-function fromBase64Url(str: string): Uint8Array {
-  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
-  const bin = atob(padded);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i);
-  }
-  return bytes;
-}
+const NativeBiometric = registerPlugin<NativeBiometricPluginInterface>('NativeBiometric');
 
+const BIO_CRED_KEY = 'dic2nary_bio_native_v1';
+
+/**
+ * Biometría 100% nativa en Android (BiometricPrompt: huella / desbloqueo facial / PIN del teléfono),
+ * sin crear llaves de acceso (Passkeys) de Google Password Manager en el navegador.
+ */
 export async function isBiometricSupported(): Promise<boolean> {
-  if (typeof window === 'undefined' || !window.PublicKeyCredential) return false;
+  if (!Capacitor.isNativePlatform()) return false;
   try {
-    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    const res = await NativeBiometric.isAvailable();
+    return Boolean(res?.available);
   } catch {
     return false;
   }
 }
 
 export function isBiometricEnabled(): boolean {
-  return Boolean(localStorage.getItem(BIO_CRED_KEY));
+  if (!Capacitor.isNativePlatform()) return false;
+  return localStorage.getItem(BIO_CRED_KEY) === '1';
 }
 
 export function disableBiometric(): void {
   localStorage.removeItem(BIO_CRED_KEY);
 }
 
-export async function registerBiometricPasskey(userId: string, email: string): Promise<boolean> {
+export async function registerBiometricPasskey(_userId: string, _email: string): Promise<boolean> {
   if (!(await isBiometricSupported())) return false;
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const userIdBytes = new TextEncoder().encode(userId.slice(0, 48));
-
-  const credential = (await navigator.credentials.create({
-    publicKey: {
-      challenge,
-      rp: {
-        name: 'Dic2nary',
-        id: window.location.hostname,
-      },
-      user: {
-        id: userIdBytes,
-        name: email,
-        displayName: email,
-      },
-      pubKeyCredParams: [
-        { type: 'public-key', alg: -7 },
-        { type: 'public-key', alg: -257 },
-      ],
-      authenticatorSelection: {
-        authenticatorAttachment: 'platform',
-        userVerification: 'required',
-        residentKey: 'preferred',
-      },
-      timeout: 60000,
-    },
-  })) as PublicKeyCredential | null;
-
-  if (!credential) return false;
-  localStorage.setItem(BIO_CRED_KEY, toBase64Url(credential.rawId));
-  return true;
+  try {
+    const res = await NativeBiometric.authenticate({
+      title: 'Activar bloqueo biométrico',
+      subtitle: 'Confirma con tu huella o rostro en este teléfono',
+    });
+    if (res?.verified) {
+      localStorage.setItem(BIO_CRED_KEY, '1');
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 export async function verifyBiometricPasskey(): Promise<boolean> {
-  const saved = localStorage.getItem(BIO_CRED_KEY);
-  if (!saved || !(await isBiometricSupported())) return false;
-
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const rawId = fromBase64Url(saved);
-
-  const assertion = await navigator.credentials.get({
-    publicKey: {
-      challenge,
-      allowCredentials: [
-        {
-          id: rawId.buffer as ArrayBuffer,
-          type: 'public-key',
-          transports: ['internal'],
-        },
-      ],
-      userVerification: 'required',
-      timeout: 60000,
-    },
-  });
-
-  return Boolean(assertion);
+  if (!isBiometricEnabled() || !(await isBiometricSupported())) return false;
+  try {
+    const res = await NativeBiometric.authenticate({
+      title: 'Dic2nary',
+      subtitle: 'Usa tu huella o rostro para entrar',
+    });
+    return Boolean(res?.verified);
+  } catch {
+    return false;
+  }
 }
