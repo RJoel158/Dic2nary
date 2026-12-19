@@ -9,7 +9,7 @@ import {
   Mail,
   Sparkles,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { getPublicAppOrigin, supabase } from '../lib/supabase';
 import { registerBiometricPasskey, verifyBiometricPasskey } from '../lib/biometric';
 import type { UserId, UserProfile } from '../types';
 import { UserAvatar } from './UserAvatar';
@@ -96,8 +96,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         }
         onUnlocked();
       } else {
-        // Redirige siempre a la URL real actual (ej. https://dic2nary.vercel.app/?join=...) y nunca a localhost:3000
-        const redirectUrl = `${window.location.origin}${window.location.search}`;
+        // Redirige siempre a la URL pública real (nunca a localhost dentro del APK) preservando ?join=
+        const redirectUrl = `${getPublicAppOrigin()}${window.location.search}`;
         const { data, error: signUpErr } = await supabase.auth.signUp({
           email: email.trim(),
           password,

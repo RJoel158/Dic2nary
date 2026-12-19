@@ -1,5 +1,22 @@
+import { Capacitor } from '@capacitor/core';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AppState, UserId } from '../types';
+
+export const PUBLIC_APP_ORIGIN = 'https://dic2nary.vercel.app';
+
+export function getPublicAppOrigin(): string {
+  if (typeof window === 'undefined') return PUBLIC_APP_ORIGIN;
+  const host = window.location.hostname;
+  if (
+    Capacitor.isNativePlatform() ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0'
+  ) {
+    return PUBLIC_APP_ORIGIN;
+  }
+  return window.location.origin;
+}
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -28,8 +45,7 @@ export function generateSpaceCode(): string {
 }
 
 export function buildInviteUrl(spaceId: string): string {
-  if (typeof window === 'undefined') return `/?join=${encodeURIComponent(spaceId)}`;
-  return `${window.location.origin}/?join=${encodeURIComponent(spaceId)}`;
+  return `${getPublicAppOrigin()}/?join=${encodeURIComponent(spaceId)}`;
 }
 
 export function extractJoinCode(raw: string): string {
