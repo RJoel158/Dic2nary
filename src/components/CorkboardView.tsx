@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Check,
   Dice5,
@@ -58,7 +56,7 @@ const STEPS = [
   { id: 0, label: 'Portada' },
   { id: 1, label: 'Recuerdo' },
   { id: 2, label: 'Notas' },
-  { id: 3, label: 'Garabato' },
+  { id: 3, label: 'Pizarra' },
 ];
 
 const POSTIT_STYLES: Record<PostItColor, string> = {
@@ -131,41 +129,28 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
   };
 
   return (
-    <div className="flex flex-1 flex-col justify-between">
-      {/* Indicador minimalista de progreso tipo Story / Walkthrough */}
-      <div className="mb-6 space-y-2">
-        <div className="grid grid-cols-4 gap-1.5">
-          {STEPS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => {
-                setStep(s.id);
-                if (s.id !== 0) setEditStickers(false);
-              }}
-              className="group py-1 text-left"
-              aria-label={`Paso ${s.id + 1}: ${s.label}`}
-            >
-              <div
-                className="h-1 w-full rounded-full transition-all duration-300"
-                style={{
-                  backgroundColor:
-                    s.id <= step
-                      ? 'var(--accent)'
-                      : 'color-mix(in srgb, var(--text-muted) 22%, transparent)',
-                  opacity: s.id === step ? 1 : s.id < step ? 0.55 : 0.4,
+    <div className="flex flex-1 flex-col">
+      {/* Selector limpio de secciones de la portada (sin barra de tutorial ni pasos obligatorios) */}
+      <div className="mb-5">
+        <div className="subtle-surface grid grid-cols-4 rounded-full p-1">
+          {STEPS.map((s) => {
+            const active = s.id === step;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setStep(s.id);
+                  if (s.id !== 0) setEditStickers(false);
                 }}
-              />
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] opacity-55">
-          <span>
-            0{step + 1} · {STEPS[step].label}
-          </span>
-          <span>
-            {step + 1} / {STEPS.length}
-          </span>
+                className={`rounded-full py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+                  active ? 'accent-btn shadow-xs' : 'opacity-65 hover:opacity-100'
+                }`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -515,35 +500,8 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
         <DoodlePad
           initialDataUrl={doodleDataUrl}
           onSave={onSaveDoodle}
-          onBack={() => setStep(2)}
+          onBack={() => setStep(0)}
         />
-      )}
-
-      {/* Pie de navegación del Walkthrough (oculto en pizarra full-screen para no estorbar) */}
-      {step < 3 && (
-        <div className="mt-8 mb-6 flex items-center justify-between border-t ink-divider pt-4">
-          <button
-            type="button"
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
-            disabled={step === 0}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold opacity-75 transition hover:opacity-100 disabled:invisible"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Anterior
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setEditStickers(false);
-              setStep((s) => s + 1);
-            }}
-            className="accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-xs font-semibold shadow-sm"
-          >
-            Siguiente: {STEPS[step + 1].label}
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
       )}
 
       {/* Bottom sheet: editar mood */}

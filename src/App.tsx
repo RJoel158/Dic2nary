@@ -192,7 +192,10 @@ export function App() {
           setMembershipLoading(false);
           if (localStorage.getItem(`dic2nary_profile_done_${session.user.id}`) === '1') {
             setProfileDone(true);
-            setShowIntro(true);
+            if (!sessionStorage.getItem('dic2nary_intro_shown')) {
+              sessionStorage.setItem('dic2nary_intro_shown', '1');
+              setShowIntro(true);
+            }
           } else {
             setProfileDone(false);
           }
@@ -208,7 +211,10 @@ export function App() {
         setSpaceId(existing.space_id);
         const done = localStorage.getItem(`dic2nary_profile_done_${session.user.id}`) === '1';
         setProfileDone(done);
-        if (done) setShowIntro(true);
+        if (done && !sessionStorage.getItem('dic2nary_intro_shown')) {
+          sessionStorage.setItem('dic2nary_intro_shown', '1');
+          setShowIntro(true);
+        }
       } else {
         setSpaceId(null);
       }
@@ -221,6 +227,25 @@ export function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, unlocked]);
+
+  // Si el perfil ya fue configurado en Supabase (otra sesión, recarga o APK nuevo), no repetir onboarding
+  useEffect(() => {
+    if (!store.spaceLoaded || !spaceId || profileDone) return;
+    const me = state.users[activeUserId];
+    const alreadyConfigured =
+      Boolean(me?.onboardingCompleted) ||
+      Boolean(me?.photoUrl) ||
+      Boolean(me?.bio) ||
+      (Boolean(me?.name) && me.name !== 'Persona 1' && me.name !== 'Persona 2');
+
+    if (alreadyConfigured) {
+      if (session) {
+        localStorage.setItem(`dic2nary_profile_done_${session.user.id}`, '1');
+      }
+      localStorage.setItem('dic2nary_profile_done_v1', '1');
+      setProfileDone(true);
+    }
+  }, [store.spaceLoaded, spaceId, profileDone, state.users, activeUserId, session]);
 
   const handleCreateSpace = async (newSpaceId: string, title: string) => {
     if (!session) return;
@@ -253,11 +278,12 @@ export function App() {
     patch: Partial<typeof activeUser>
   ) => {
     store.setActiveUserId(chosenId);
-    store.updateProfile(chosenId, patch);
+    store.updateProfile(chosenId, { ...patch, onboardingCompleted: true });
     if (session) {
       localStorage.setItem(`dic2nary_profile_done_${session.user.id}`, '1');
     }
     localStorage.setItem('dic2nary_profile_done_v1', '1');
+    sessionStorage.setItem('dic2nary_intro_shown', '1');
     setProfileDone(true);
     setShowIntro(true);
   };

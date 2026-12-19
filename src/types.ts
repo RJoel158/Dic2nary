@@ -20,6 +20,7 @@ export interface UserProfile {
   moodEmoji: string;
   moodText: string;
   lastActiveAt: string;
+  onboardingCompleted?: boolean;
 }
 
 export interface CounterDefinition {
