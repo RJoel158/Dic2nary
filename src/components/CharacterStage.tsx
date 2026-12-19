@@ -240,7 +240,7 @@ export const CharacterStage: React.FC<CharacterStageProps> = ({
       {showMascot && widgetOpen && (
         <div
           onClick={() => setWidgetOpen(false)}
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/25 px-4 pb-24 backdrop-blur-[1px] sm:items-end sm:justify-end sm:pb-24 sm:pr-6"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/35 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-[1px] sm:items-end sm:justify-end sm:pb-6 sm:pr-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}

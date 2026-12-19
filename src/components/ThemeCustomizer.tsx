@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bell,
   Camera,
@@ -95,7 +96,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const handlePhotoUpload = async (uid: UserId, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -111,19 +112,19 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-xs sm:items-center sm:justify-end sm:p-0"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:justify-end sm:p-0"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="card-surface animate-sheet-up flex max-h-[88dvh] w-full flex-col rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-3xl sm:p-6"
+        className="card-surface animate-sheet-up flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-3xl sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 sm:hidden" />
+        <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-black/15 sm:hidden" />
 
         {/* Header */}
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-3.5 flex shrink-0 items-center justify-between">
           <div className="flex items-center gap-2">
             <Palette className="h-5 w-5" style={{ color: 'var(--accent)' }} />
             <h2 className="font-heading text-xl font-bold">Personalizar</h2>
@@ -139,7 +140,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
         </div>
 
         {/* Pestañas */}
-        <div className="subtle-surface mb-5 grid grid-cols-4 rounded-full p-1">
+        <div className="subtle-surface mb-4 grid shrink-0 grid-cols-4 rounded-full p-1">
           {(
             [
               { id: 'style', label: 'Tema' },
@@ -161,7 +162,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
           ))}
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-0.5 space-y-6">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain pt-0.5 pr-0.5">
           {/* TAB 1: TEMA (subdividido en Personaje vs Manual para máxima claridad) */}
           {section === 'style' && (
             <div className="space-y-5">
@@ -216,19 +217,21 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
                             key={pid}
                             type="button"
                             onClick={() => onUpdateTheme({ palette: pid, characterTheme: undefined })}
-                            className={`flex items-center justify-between rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
+                            className={`flex min-w-0 items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
                               active
                                 ? 'ring-2 ring-amber-500 border-transparent subtle-surface'
                                 : 'border-black/12 hover:bg-black/5'
                             }`}
                           >
-                            <span className="text-xs font-semibold">{p.name}</span>
-                            <span className="flex -space-x-1">
+                            <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+                              {p.name}
+                            </span>
+                            <span className="flex shrink-0 -space-x-1">
                               {p.preview.map((hex, i) => (
                                 <span
                                   key={i}
                                   style={{ backgroundColor: hex }}
-                                  className="h-4 w-4 rounded-full border border-black/15"
+                                  className="h-3.5 w-3.5 rounded-full border border-black/15"
                                 />
                               ))}
                             </span>
@@ -536,6 +539,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

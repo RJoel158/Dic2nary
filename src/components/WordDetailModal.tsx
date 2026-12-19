@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Heart,
   MessageSquare,
@@ -58,7 +59,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const [noteText, setNoteText] = useState('');
   const [editStickers, setEditStickers] = useState(false);
 
-  if (!word) return null;
+  if (!word || typeof document === 'undefined') return null;
 
   const author = users[word.authorId];
   const activeUser = users[activeUserId];
@@ -77,14 +78,14 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     setNoteText('');
   };
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="card-surface animate-sheet-up relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
+        className="card-surface animate-sheet-up relative max-h-[90dvh] w-full max-w-xl overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 sm:hidden" />
 
@@ -353,6 +354,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

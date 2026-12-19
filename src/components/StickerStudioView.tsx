@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ImagePlus, Plus, Search, Sparkles, Volume2, X } from 'lucide-react';
 import {
   isGiphyConfigured,
@@ -200,56 +201,60 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
       </div>
 
       {/* Bottom sheet para crear sticker nuevo (GIF animado, Foto o Emoji + audio opcional) */}
-      {creatorOpen && (
-        <div
-          onClick={resetCreator}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
-        >
+      {creatorOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="card-surface animate-sheet-up max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
+            onClick={resetCreator}
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
-            <div className="mx-auto h-1 w-10 rounded-full bg-black/15 sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-heading text-xl font-bold">Nuevo sticker</h2>
-              <button
-                type="button"
-                onClick={resetCreator}
-                className="rounded-full p-1.5 hover:bg-black/10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="card-surface animate-sheet-up flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
+            >
+              <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-black/15 sm:hidden" />
+              <div className="mb-3.5 flex shrink-0 items-center justify-between">
+                <h2 className="font-heading text-xl font-bold">Nuevo sticker</h2>
+                <button
+                  type="button"
+                  onClick={resetCreator}
+                  className="rounded-full p-1.5 hover:bg-black/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
 
-            <div className="subtle-surface grid grid-cols-3 rounded-full p-1">
-              <button
-                type="button"
-                onClick={() => setCreatorTab('gif')}
-                className={`rounded-full py-1.5 text-xs font-semibold transition ${
-                  creatorTab === 'gif' ? 'accent-btn' : 'opacity-70'
-                }`}
-              >
-                ✨ GIF
-              </button>
-              <button
-                type="button"
-                onClick={() => setCreatorTab('photo')}
-                className={`rounded-full py-1.5 text-xs font-semibold transition ${
-                  creatorTab === 'photo' ? 'accent-btn' : 'opacity-70'
-                }`}
-              >
-                Foto
-              </button>
-              <button
-                type="button"
-                onClick={() => setCreatorTab('emoji')}
-                className={`rounded-full py-1.5 text-xs font-semibold transition ${
-                  creatorTab === 'emoji' ? 'accent-btn' : 'opacity-70'
-                }`}
-              >
-                Emoji
-              </button>
-            </div>
+              <div className="subtle-surface mb-4 grid shrink-0 grid-cols-3 rounded-full p-1">
+                <button
+                  type="button"
+                  onClick={() => setCreatorTab('gif')}
+                  className={`rounded-full py-1.5 text-xs font-semibold transition ${
+                    creatorTab === 'gif' ? 'accent-btn' : 'opacity-70'
+                  }`}
+                >
+                  ✨ GIF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreatorTab('photo')}
+                  className={`rounded-full py-1.5 text-xs font-semibold transition ${
+                    creatorTab === 'photo' ? 'accent-btn' : 'opacity-70'
+                  }`}
+                >
+                  Foto
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreatorTab('emoji')}
+                  className={`rounded-full py-1.5 text-xs font-semibold transition ${
+                    creatorTab === 'emoji' ? 'accent-btn' : 'opacity-70'
+                  }`}
+                >
+                  Emoji
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5">
 
             {/* TAB GIF ANIMADO TRANSPARENTE (GIPHY STICKERS) */}
             {creatorTab === 'gif' && (
@@ -455,9 +460,11 @@ export const StickerStudioView: React.FC<StickerStudioViewProps> = ({
                 </button>
               </form>
             )}
-          </div>
-        </div>
-      )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -541,16 +542,18 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
       )}
 
       {/* Bottom sheet: editar mood */}
-      {moodSheetOpen && (
-        <div
-          onClick={() => setMoodSheetOpen(false)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-xs sm:items-center sm:p-4"
-        >
-          <form
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleSaveMood}
-            className="card-surface animate-sheet-up w-full max-w-md space-y-4 rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
+      {moodSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={() => setMoodSheetOpen(false)}
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
+            <form
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleSaveMood}
+              className="card-surface animate-sheet-up max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
+            >
             <div className="mx-auto h-1 w-10 rounded-full bg-black/15 sm:hidden" />
             <div className="flex items-center justify-between">
               <h3 className="font-heading text-lg font-bold">Tu mood hoy, {activeUser.name}</h3>
@@ -589,20 +592,23 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
               Guardar mood
             </button>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Bottom sheet: nueva nota post-it */}
-      {noteSheetOpen && (
-        <div
-          onClick={() => setNoteSheetOpen(false)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-xs sm:items-center sm:p-4"
-        >
-          <form
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleSubmitNote}
-            className="card-surface animate-sheet-up w-full max-w-md space-y-4 rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
+      {noteSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={() => setNoteSheetOpen(false)}
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
+            <form
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleSubmitNote}
+              className="card-surface animate-sheet-up max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
+            >
             <div className="mx-auto h-1 w-10 rounded-full bg-black/15 sm:hidden" />
             <div className="flex items-center justify-between">
               <h3 className="font-heading text-lg font-bold">Nueva nota rápida</h3>
@@ -642,7 +648,8 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

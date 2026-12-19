@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ImagePlus, Mic, SlidersHorizontal, X } from 'lucide-react';
 import { uploadMediaFile } from '../lib/supabase';
 import type { PartOfSpeech } from '../types';
@@ -45,7 +46,7 @@ export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onS
   const [showAudio, setShowAudio] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -106,14 +107,14 @@ export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onS
     (tagsRaw.trim() ? 1 : 0) +
     (partOfSpeech !== 'chiste interno' ? 1 : 0);
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="card-surface animate-sheet-up max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
+        className="card-surface animate-sheet-up max-h-[88dvh] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 sm:hidden" />
 
@@ -286,6 +287,7 @@ export const WordFormModal: React.FC<WordFormModalProps> = ({ open, onClose, onS
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
