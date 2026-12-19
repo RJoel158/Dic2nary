@@ -41,6 +41,7 @@ interface CorkboardViewProps {
   stickerLibrary: StickerAsset[];
   corkboardStickers: PlacedSticker[];
   onUpdateMood: (userId: UserId, moodEmoji: string, moodText: string) => void;
+  onUpdateNickname: (userId: UserId, nickname?: string) => void;
   onAddPostIt: (text: string, color: PostItColor) => void;
   onDeletePostIt: (id: string) => void;
   onSaveDoodle: (dataUrl?: string) => void;
@@ -82,6 +83,7 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
   stickerLibrary,
   corkboardStickers,
   onUpdateMood,
+  onUpdateNickname,
   onAddPostIt,
   onDeletePostIt,
   onSaveDoodle,
@@ -96,13 +98,17 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
   const [editStickers, setEditStickers] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [moodSheetOpen, setMoodSheetOpen] = useState(false);
+  const [nicknameSheetOpen, setNicknameSheetOpen] = useState(false);
   const [noteSheetOpen, setNoteSheetOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [noteColor, setNoteColor] = useState<PostItColor>('yellow');
 
   const activeUser = users[activeUserId];
+  const otherUserId: UserId = activeUserId === 'user_a' ? 'user_b' : 'user_a';
+  const otherUser = users[otherUserId];
   const [moodEmojiDraft, setMoodEmojiDraft] = useState(activeUser.moodEmoji);
   const [moodTextDraft, setMoodTextDraft] = useState(activeUser.moodText);
+  const [nicknameDraft, setNicknameDraft] = useState(otherUser.nickname ?? '');
 
   const [randomSeed, setRandomSeed] = useState(() => new Date().getDate());
   const featuredWord = useMemo(() => {
@@ -209,16 +215,17 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
                   <button
                     key={uid}
                     type="button"
-                    disabled={!isMe}
                     onClick={() => {
-                      if (!isMe) return;
-                      setMoodEmojiDraft(u.moodEmoji);
-                      setMoodTextDraft(u.moodText);
-                      setMoodSheetOpen(true);
+                      if (isMe) {
+                        setMoodEmojiDraft(u.moodEmoji);
+                        setMoodTextDraft(u.moodText);
+                        setMoodSheetOpen(true);
+                      } else {
+                        setNicknameDraft(u.nickname ?? '');
+                        setNicknameSheetOpen(true);
+                      }
                     }}
-                    className={`flex w-full items-center justify-between gap-3 py-1 text-left transition ${
-                      isMe ? 'cursor-pointer hover:opacity-100' : 'opacity-80 cursor-default'
-                    }`}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 py-1 text-left transition hover:opacity-100"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <UserAvatar user={u} size="md" />
@@ -235,11 +242,9 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
                         {u.bio && <p className="truncate text-[11px] opacity-55">{u.bio}</p>}
                       </div>
                     </div>
-                    {isMe && (
-                      <span className="text-[11px] font-semibold underline underline-offset-4 opacity-60">
-                        Editar
-                      </span>
-                    )}
+                    <span className="shrink-0 text-[11px] font-semibold underline underline-offset-4 opacity-60">
+                      {isMe ? 'Tu estado' : u.nickname ? 'Apodo' : '+ Apodo'}
+                    </span>
                   </button>
                 );
               })}
@@ -595,6 +600,55 @@ export const CorkboardView: React.FC<CorkboardViewProps> = ({
         </div>,
         document.body
       )}
+
+      {/* Bottom sheet: poner apodo a la otra persona (único campo editable de ella) */}
+      {nicknameSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={() => setNicknameSheetOpen(false)}
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          >
+            <form
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                onUpdateNickname(otherUserId, nicknameDraft.trim() || undefined);
+                setNicknameSheetOpen(false);
+              }}
+              className="card-surface animate-sheet-up max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
+            >
+              <div className="mx-auto h-1 w-10 rounded-full bg-black/15 sm:hidden" />
+              <div className="flex items-center justify-between">
+                <h3 className="font-heading text-lg font-bold">
+                  Apodo para {otherUser.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setNicknameSheetOpen(false)}
+                  className="rounded-full p-1.5 hover:bg-black/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-xs opacity-65">
+                Su foto, nombre principal y estado solo los edita {otherUser.name}. Aquí puedes ponerle un apodo dentro del cuaderno.
+              </p>
+              <input
+                type="text"
+                value={nicknameDraft}
+                onChange={(e) => setNicknameDraft(e.target.value)}
+                placeholder={`Ej. Apodo para ${otherUser.name}`}
+                className="w-full rounded-xl border border-black/15 bg-transparent px-3.5 py-2.5 text-sm outline-none"
+                autoFocus
+              />
+              <button type="submit" className="accent-btn w-full rounded-full py-2.5 text-sm font-semibold">
+                Guardar apodo
+              </button>
+            </form>
+          </div>,
+          document.body
+        )}
 
       {/* Bottom sheet: nueva nota post-it */}
       {noteSheetOpen &&

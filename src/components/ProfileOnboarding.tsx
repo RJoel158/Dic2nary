@@ -10,6 +10,7 @@ import { UserAvatar } from './UserAvatar';
 interface ProfileOnboardingProps {
   users: Record<UserId, UserProfile>;
   initialUserId: UserId;
+  lockSlot?: boolean;
   theme: ThemeConfig;
   pet?: TamagotchiPet;
   onUpdateTheme: (patch: Partial<ThemeConfig>) => void;
@@ -23,6 +24,7 @@ const AVATAR_EMOJIS = ['🦊', '🐰', '🐻', '🐱', '🐸', '🦋', '🌙', '
 export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
   users,
   initialUserId,
+  lockSlot = false,
   theme,
   pet,
   onUpdateTheme,
@@ -34,7 +36,6 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
   const current = users[chosenId];
 
   const [name, setName] = useState(current.name);
-  const [nickname, setNickname] = useState(current.nickname ?? '');
   const [bio, setBio] = useState(current.bio ?? '');
   const [favoriteThing, setFavoriteThing] = useState(current.favoriteThing ?? '');
   const [avatar, setAvatar] = useState(current.avatar);
@@ -47,7 +48,6 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
     setChosenId(uid);
     const u = users[uid];
     setName(u.name);
-    setNickname(u.nickname ?? '');
     setBio(u.bio ?? '');
     setFavoriteThing(u.favoriteThing ?? '');
     setAvatar(u.avatar);
@@ -73,7 +73,6 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
   const handleFinish = () => {
     onComplete(chosenId, {
       name: name.trim() || current.name,
-      nickname: nickname.trim() || undefined,
       bio: bio.trim() || undefined,
       favoriteThing: favoriteThing.trim() || undefined,
       avatar,
@@ -122,30 +121,32 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
               Personaliza tu perfil
             </h1>
             <p className="mt-1 text-xs opacity-65">
-              Foto, nombre, apodo y una breve descripción para que el cuaderno se sienta suyo.
+              Foto, nombre y una breve descripción. El apodo te lo podrá poner la otra persona después.
             </p>
           </div>
 
-          {/* Selector de persona */}
-          <div className="subtle-surface grid grid-cols-2 rounded-full p-1">
-            {(['user_a', 'user_b'] as UserId[]).map((uid, idx) => {
-              const u = users[uid];
-              const active = chosenId === uid;
-              return (
-                <button
-                  key={uid}
-                  type="button"
-                  onClick={() => handleSelectSlot(uid)}
-                  className={`flex items-center justify-center gap-2 rounded-full py-2 text-xs font-semibold transition ${
-                    active ? 'accent-btn shadow-xs' : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <span>{u.avatar}</span>
-                  <span className="truncate">{u.name || `Persona ${idx + 1}`}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Selector de persona (solo en modo demo local sin cuentas separadas) */}
+          {!lockSlot && (
+            <div className="subtle-surface grid grid-cols-2 rounded-full p-1">
+              {(['user_a', 'user_b'] as UserId[]).map((uid, idx) => {
+                const u = users[uid];
+                const active = chosenId === uid;
+                return (
+                  <button
+                    key={uid}
+                    type="button"
+                    onClick={() => handleSelectSlot(uid)}
+                    className={`flex items-center justify-center gap-2 rounded-full py-2 text-xs font-semibold transition ${
+                      active ? 'accent-btn shadow-xs' : 'opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <span>{u.avatar}</span>
+                    <span className="truncate">{u.name || `Persona ${idx + 1}`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Foto de perfil */}
           <div className="flex flex-col items-center gap-2.5">
@@ -188,23 +189,14 @@ export const ProfileOnboarding: React.FC<ProfileOnboardingProps> = ({
 
           {/* Campos de perfil limpios */}
           <div className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Tu nombre"
-                className="font-heading border-b ink-divider bg-transparent py-2 text-lg font-bold outline-none focus:border-amber-600"
-              />
-              <input
-                type="text"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="Apodo (opcional)"
-                className="border-b ink-divider bg-transparent py-2 text-sm outline-none focus:border-amber-600"
-              />
-            </div>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Tu nombre"
+              className="font-heading w-full border-b ink-divider bg-transparent py-2 text-lg font-bold outline-none focus:border-amber-600"
+            />
 
             <input
               type="text"

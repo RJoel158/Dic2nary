@@ -355,6 +355,7 @@ export function App() {
           <ProfileOnboarding
             users={state.users}
             initialUserId={activeUserId}
+            lockSlot={Boolean(isSupabaseConfigured && session)}
             theme={state.theme}
             pet={state.mascot?.pet}
             onUpdateTheme={store.updateTheme}
@@ -396,9 +397,19 @@ export function App() {
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 pt-[max(0.85rem,env(safe-area-inset-top))]">
           <button
             type="button"
-            onClick={() => store.setActiveUserId(activeUserId === 'user_a' ? 'user_b' : 'user_a')}
+            onClick={() => {
+              if (isSupabaseConfigured && session) {
+                setCustomizerOpen(true);
+              } else {
+                store.setActiveUserId(activeUserId === 'user_a' ? 'user_b' : 'user_a');
+              }
+            }}
             className="glass-dock pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-xs font-semibold transition active:scale-95"
-            title={`Activo: ${activeUser.name}. Toca para cambiar a ${otherUser.name}`}
+            title={
+              isSupabaseConfigured && session
+                ? `Tu perfil: ${activeUser.name}`
+                : `Activo: ${activeUser.name}. Toca para cambiar a ${otherUser.name}`
+            }
           >
             <UserAvatar user={activeUser} size="sm" />
             <span>{activeUser.name}</span>
@@ -449,6 +460,7 @@ export function App() {
             onUpdateMood={(uid, moodEmoji, moodText) =>
               store.updateProfile(uid, { moodEmoji, moodText })
             }
+            onUpdateNickname={(uid, nickname) => store.updateProfile(uid, { nickname })}
             onAddPostIt={store.addPostIt}
             onDeletePostIt={store.deletePostIt}
             onSaveDoodle={store.setDoodle}
@@ -557,6 +569,7 @@ export function App() {
         pet={state.mascot?.pet}
         onSetPet={store.setTamagotchiPet}
         users={state.users}
+        activeUserId={activeUserId}
         onUpdateProfile={store.updateProfile}
         onExportJson={store.exportBackupJson}
         onResetDemo={store.resetDemo}

@@ -33,6 +33,7 @@ interface ThemeCustomizerProps {
   pet?: TamagotchiPet;
   onSetPet: (pet?: TamagotchiPet) => void;
   users: Record<UserId, UserProfile>;
+  activeUserId: UserId;
   onUpdateProfile: (userId: UserId, patch: Partial<UserProfile>) => void;
   onExportJson: () => void;
   onResetDemo: () => void;
@@ -60,6 +61,7 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   pet,
   onSetPet,
   users,
+  activeUserId,
   onUpdateProfile,
   onExportJson,
   onResetDemo,
@@ -76,13 +78,18 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   notifPermission,
   onRequestNotifications,
 }) => {
+  const otherUserId: UserId = activeUserId === 'user_a' ? 'user_b' : 'user_a';
+  const myProfile = users[activeUserId];
+  const otherProfile = users[otherUserId];
+
   const [section, setSection] = useState<CustomizerTab>('style');
   const [styleSubTab, setStyleSubTab] = useState<'character' | 'manual'>('character');
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [titleDraft, setTitleDraft] = useState(theme.notebookTitle);
   const [subtitleDraft, setSubtitleDraft] = useState(theme.notebookSubtitle);
-  const [nameA, setNameA] = useState(users.user_a.name);
-  const [nameB, setNameB] = useState(users.user_b.name);
+  const [myNameDraft, setMyNameDraft] = useState(myProfile.name);
+  const [myBioDraft, setMyBioDraft] = useState(myProfile.bio ?? '');
+  const [otherNicknameDraft, setOtherNicknameDraft] = useState(otherProfile.nickname ?? '');
   const [uploadingFor, setUploadingFor] = useState<UserId | null>(null);
   const [bioBusy, setBioBusy] = useState(false);
 
@@ -91,11 +98,12 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
     if (open) {
       setTitleDraft(theme.notebookTitle);
       setSubtitleDraft(theme.notebookSubtitle);
-      setNameA(users.user_a.name);
-      setNameB(users.user_b.name);
+      setMyNameDraft(myProfile.name);
+      setMyBioDraft(myProfile.bio ?? '');
+      setOtherNicknameDraft(otherProfile.nickname ?? '');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, activeUserId]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -329,58 +337,110 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
 
               <section className="space-y-3">
                 <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] opacity-55">
-                  <User className="h-3.5 w-3.5" /> Fotos y nombres
+                  <User className="h-3.5 w-3.5" /> Tu perfil
                 </h3>
-                {(['user_a', 'user_b'] as UserId[]).map((uid, idx) => {
-                  const u = users[uid];
-                  const val = uid === 'user_a' ? nameA : nameB;
-                  const setVal = uid === 'user_a' ? setNameA : setNameB;
-                  return (
-                    <div key={uid} className="subtle-surface flex items-center gap-3 rounded-2xl p-3">
-                      <label className="relative cursor-pointer" title="Subir foto de perfil">
-                        <UserAvatar user={u} size="lg" />
-                        <span className="accent-btn absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow">
-                          <Camera className="h-3 w-3" />
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => void handlePhotoUpload(uid, e)}
-                          className="hidden"
-                        />
-                      </label>
 
-                      <div className="flex-1 space-y-1.5">
-                        <input
-                          type="text"
-                          value={val}
-                          onChange={(e) => setVal(e.target.value)}
-                          onBlur={() => val.trim() && onUpdateProfile(uid, { name: val.trim() })}
-                          className="card-surface h-10 w-full rounded-xl px-3 text-sm font-semibold outline-none"
-                          placeholder={`Persona ${idx + 1}`}
-                        />
-                        <div className="flex items-center justify-between text-[11px] opacity-65">
-                          <span>
-                            {uploadingFor === uid
-                              ? 'Subiendo foto...'
-                              : u.photoUrl
-                                ? 'Toca la foto para cambiar'
-                                : 'Toca el avatar para subir foto'}
-                          </span>
-                          {u.photoUrl && (
-                            <button
-                              type="button"
-                              onClick={() => onUpdateProfile(uid, { photoUrl: undefined })}
-                              className="underline"
-                            >
-                              Usar emoji
-                            </button>
-                          )}
-                        </div>
+                {/* Tu perfil: solo tú editas tu foto, nombre principal y descripción */}
+                <div className="subtle-surface space-y-3 rounded-2xl p-3.5">
+                  <div className="flex items-center gap-3">
+                    <label className="relative shrink-0 cursor-pointer" title="Subir tu foto de perfil">
+                      <UserAvatar user={myProfile} size="lg" />
+                      <span className="accent-btn absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow">
+                        <Camera className="h-3 w-3" />
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handlePhotoUpload(activeUserId, e)}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <input
+                        type="text"
+                        value={myNameDraft}
+                        onChange={(e) => setMyNameDraft(e.target.value)}
+                        onBlur={() =>
+                          myNameDraft.trim() &&
+                          onUpdateProfile(activeUserId, { name: myNameDraft.trim() })
+                        }
+                        className="card-surface h-10 w-full rounded-xl px-3 text-sm font-semibold outline-none"
+                        placeholder="Tu nombre"
+                      />
+                      <div className="flex items-center justify-between text-[11px] opacity-65">
+                        <span>
+                          {uploadingFor === activeUserId
+                            ? 'Subiendo foto...'
+                            : myProfile.photoUrl
+                              ? 'Toca tu foto para cambiar'
+                              : 'Toca tu avatar para subir foto'}
+                        </span>
+                        {myProfile.photoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateProfile(activeUserId, { photoUrl: undefined })}
+                            className="underline"
+                          >
+                            Usar emoji
+                          </button>
+                        )}
                       </div>
                     </div>
-                  );
-                })}
+                  </div>
+
+                  <input
+                    type="text"
+                    value={myBioDraft}
+                    onChange={(e) => setMyBioDraft(e.target.value)}
+                    onBlur={() =>
+                      onUpdateProfile(activeUserId, { bio: myBioDraft.trim() || undefined })
+                    }
+                    className="card-surface h-9 w-full rounded-xl px-3 text-xs outline-none"
+                    placeholder="Tu descripción corta (opcional)"
+                  />
+
+                  {myProfile.nickname && (
+                    <p className="text-[11px] opacity-70">
+                      Apodo que te puso <strong>{otherProfile.name}</strong>:{' '}
+                      <span className="italic font-semibold">“{myProfile.nickname}”</span>
+                    </p>
+                  )}
+                </div>
+
+                {/* Otra persona: foto, nombre y estado son de solo lectura; solo puedes ponerle su apodo */}
+                <div className="subtle-surface space-y-3 rounded-2xl p-3.5">
+                  <div className="flex items-center gap-3">
+                    <UserAvatar user={otherProfile} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold">{otherProfile.name}</p>
+                      <p className="truncate text-[11px] opacity-65">
+                        {otherProfile.moodEmoji} {otherProfile.moodText}
+                      </p>
+                      {otherProfile.bio && (
+                        <p className="truncate text-[11px] opacity-55">{otherProfile.bio}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold opacity-65">
+                      Apodo que le pones a {otherProfile.name}
+                    </label>
+                    <input
+                      type="text"
+                      value={otherNicknameDraft}
+                      onChange={(e) => setOtherNicknameDraft(e.target.value)}
+                      onBlur={() =>
+                        onUpdateProfile(otherUserId, {
+                          nickname: otherNicknameDraft.trim() || undefined,
+                        })
+                      }
+                      className="card-surface h-10 w-full rounded-xl px-3 text-xs font-medium outline-none"
+                      placeholder={`Ponle un apodo a ${otherProfile.name}...`}
+                    />
+                  </div>
+                </div>
               </section>
             </>
           )}
